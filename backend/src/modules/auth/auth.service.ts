@@ -1,6 +1,7 @@
 import bcrypt from 'bcryptjs';
 import { ConflictError } from '../../shared/errors';
 import { UserModel, type Role, type UserDocument } from '../users/user.model';
+import type { RegisterBody } from './auth.schemas';
 
 const PASSWORD_SALT_ROUNDS = 10;
 
@@ -9,12 +10,6 @@ export interface PublicUser {
   name: string;
   email: string;
   role: Role;
-}
-
-export interface RegisterInput {
-  name: string;
-  email: string;
-  password: string;
 }
 
 export function toPublicUser(user: UserDocument): PublicUser {
@@ -33,7 +28,7 @@ function isDuplicateKeyError(error: unknown): boolean {
   return typeof error === 'object' && error !== null && (error as { code?: number }).code === 11000;
 }
 
-export async function registerUser(input: RegisterInput): Promise<PublicUser> {
+export async function registerUser(input: RegisterBody): Promise<PublicUser> {
   const email = normaliseEmail(input.email);
 
   if (await UserModel.exists({ email })) {
