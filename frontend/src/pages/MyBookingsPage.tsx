@@ -1,6 +1,6 @@
 import { CalendarDays, MapPin, Ticket, TicketX } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, type KeyboardEvent } from 'react';
 import { Link } from 'react-router';
 import { ApiError } from '../api/client';
 import { bookingsApi } from '../api/endpoints';
@@ -45,6 +45,26 @@ export default function MyBookingsPage() {
   const [bookings, setBookings] = useState<Booking[] | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [tab, setTab] = useState<Tab>('ALL');
+
+  /** WAI-ARIA tabs: Left/Right (wrapping), Home and End move the selection and the focus. */
+  function moveTabWithArrows(event: KeyboardEvent<HTMLButtonElement>) {
+    const index = TABS.findIndex(({ id }) => id === tab);
+    const target =
+      event.key === 'ArrowRight'
+        ? (index + 1) % TABS.length
+        : event.key === 'ArrowLeft'
+          ? (index - 1 + TABS.length) % TABS.length
+          : event.key === 'Home'
+            ? 0
+            : event.key === 'End'
+              ? TABS.length - 1
+              : null;
+    if (target === null) return;
+    event.preventDefault();
+    const next = TABS[target].id;
+    setTab(next);
+    document.getElementById(`bookings-tab-${next}`)?.focus();
+  }
   const [toCancel, setToCancel] = useState<Booking | null>(null);
   const [cancelling, setCancelling] = useState(false);
   const [cancelError, setCancelError] = useState<string | null>(null);
@@ -116,9 +136,13 @@ export default function MyBookingsPage() {
                 <button
                   key={id}
                   type="button"
+                  id={`bookings-tab-${id}`}
                   role="tab"
                   aria-selected={selected}
+                  aria-controls="bookings-panel"
+                  tabIndex={selected ? 0 : -1}
                   onClick={() => setTab(id)}
+                  onKeyDown={moveTabWithArrows}
                   className={`relative inline-flex min-h-11 shrink-0 cursor-pointer items-center gap-2 px-4 text-sm font-semibold transition-colors ${
                     selected ? 'text-brand-700' : 'text-slate-500 hover:text-slate-900'
                   }`}
@@ -139,17 +163,19 @@ export default function MyBookingsPage() {
             })}
           </div>
 
-          {visible.length === 0 ? (
-            <p className="py-10 text-center text-sm text-slate-500">No bookings in this tab.</p>
-          ) : (
-            <ul className="space-y-3">
-              <AnimatePresence initial={false} mode="popLayout">
-                {visible.map((booking, index) => (
-                  <BookingRow key={booking.id} booking={booking} index={index} onCancel={setToCancel} />
-                ))}
-              </AnimatePresence>
-            </ul>
-          )}
+          <div id="bookings-panel" role="tabpanel" aria-labelledby={`bookings-tab-${tab}`}>
+            {visible.length === 0 ? (
+              <p className="py-10 text-center text-sm text-slate-500">No bookings in this tab.</p>
+            ) : (
+              <ul className="space-y-3">
+                <AnimatePresence initial={false} mode="popLayout">
+                  {visible.map((booking, index) => (
+                    <BookingRow key={booking.id} booking={booking} index={index} onCancel={setToCancel} />
+                  ))}
+                </AnimatePresence>
+              </ul>
+            )}
+          </div>
         </>
       )}
 
