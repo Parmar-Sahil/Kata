@@ -252,7 +252,7 @@ The commit history shows this rhythm from the health check through auth, events,
 
 **Tool:** Aside, an AI browser agent running Anthropic's Claude. I used it as a pair programmer for the whole kata, from reading the brief to deploying.
 
-**How I worked with it** (17 prompts in total; [prompts/prompt-log.md](prompts/prompt-log.md) maps each one to its commits):
+**How I worked with it** ([prompts/development-prompts.md](prompts/development-prompts.md) lists my prompts phase by phase with their commits):
 - **Plan first.** Before any code I asked for a complete plan "with proper planning like how to commit and push, TDD of each step". That gave the phases, a test list per feature and the commit rules: a red commit, a green commit, a refactor when needed, Conventional Commit messages, and a push after each phase.
 - **My stack choices.** I asked to use MongoDB with Mongoose and gave the Atlas connection through a git-ignored `.env`, never in a commit. Because bookings need transactions, the tests run against an in-memory MongoDB replica set.
 - **Building.** The assistant wrote the tests and code in small steps; I steered with short prompts ("continue", "can we start?") and checked each phase in the browser. The backend took 36 commits and the frontend 19, almost all in red/green pairs.
