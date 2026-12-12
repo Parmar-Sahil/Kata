@@ -61,4 +61,28 @@ describe('POST /api/auth/register', () => {
 
     expect(response.status).toBe(409);
   });
+
+  it.each([
+    ['an invalid email', { ...validUser, email: 'not-an-email' }, 'email'],
+    ['a password shorter than 8 characters', { ...validUser, password: 'short' }, 'password'],
+    ['a missing name', { email: validUser.email, password: validUser.password }, 'name'],
+    ['a blank name', { ...validUser, name: '   ' }, 'name'],
+  ])('rejects %s with 400 and names the bad field', async (_case, body, field) => {
+    const response = await request(app).post('/api/auth/register').send(body);
+
+    expect(response.status).toBe(400);
+    expect(response.body.error.code).toBe('VALIDATION_ERROR');
+    expect(response.body.error.details).toEqual(
+      expect.arrayContaining([expect.objectContaining({ field })]),
+    );
+  });
+
+  it('ignores a role in the request body, so nobody can self-register as admin', async () => {
+    const response = await request(app)
+      .post('/api/auth/register')
+      .send({ ...validUser, role: 'ADMIN' });
+
+    expect(response.status).toBe(201);
+    expect(response.body.user.role).toBe('USER');
+  });
 });
