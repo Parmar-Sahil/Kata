@@ -167,7 +167,7 @@ Every error has the same shape:
 8. **Login doesn't reveal whether an email exists:** unknown emails still run a bcrypt compare and get the same 401.
 9. **JWT lives in localStorage** for simplicity. An httpOnly cookie with refresh tokens is listed under future improvements.
 10. **Times** are stored in UTC and shown in the browser's local time zone. The API only accepts full ISO 8601 date-times (for example `2030-05-01T18:30:00Z`), so values like `"2030"` or a bare number are rejected.
-11. **Rate limits** (express-rate-limit, in memory per instance): login 10 per 15 minutes per IP and email, sign-up 20 per hour per IP, booking 30 per minute per IP. All are configurable with `RATE_LIMIT_*` env vars (0 turns one off) and are off in the test config. `TRUST_PROXY` (1 on Vercel) makes the limiter see the real client IP.
+11. **Rate limits** (express-rate-limit, in memory per instance): login 10 failed attempts per 15 minutes per IP and email (successful logins don't count), sign-up 20 per hour per IP, booking 30 per minute per IP. All are configurable with `RATE_LIMIT_*` env vars (0 turns one off) and are off in the test config. `TRUST_PROXY` (1 on Vercel) makes the limiter see the real client IP.
 12. **Passwords** are 8 to 72 characters, because bcrypt ignores everything after 72 bytes. JWTs are signed and verified with HS256 only, and their subject must be a valid user id.
 13. **Register reveals taken emails** (409 `EMAIL_TAKEN`). This is a deliberate trade-off for a clear sign-up form; the rate limit slows down anyone trying to list accounts.
 
@@ -233,7 +233,7 @@ Both apps run on Vercel, with MongoDB Atlas as the database.
 
 | Suite | Tests | Statements | Branches | Functions | Lines |
 |---|---|---|---|---|---|
-| Backend | 136 passed (12 files) | 96.73% | 86.79% | 97.87% | 97.71% |
+| Backend | 137 passed (12 files) | 96.73% | 86.87% | 97.87% | 97.71% |
 | Frontend | 100 passed (18 files) | 90.47% | 84.79% | 87.89% | 92.42% |
 
 The booking rules module has 100% coverage. Full terminal output: [docs/test-report.md](docs/test-report.md).

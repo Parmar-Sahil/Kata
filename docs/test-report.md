@@ -4,7 +4,7 @@ Generated on 12 Dec 2026, 13:58 IST from `npm run test:coverage` in each package
 
 | Suite | Test files | Tests | Statements | Branches | Functions | Lines |
 |---|---|---|---|---|---|---|
-| Backend (Vitest + Supertest + in-memory MongoDB replica set) | 12 | 136 passed | 96.73% | 86.79% | 97.87% | 97.71% |
+| Backend (Vitest + Supertest + in-memory MongoDB replica set) | 12 | 137 passed | 96.73% | 86.87% | 97.87% | 97.71% |
 | Frontend (Vitest + React Testing Library + jsdom) | 18 | 100 passed | 90.47% | 84.79% | 87.89% | 92.42% |
 
 Notes:
@@ -20,78 +20,110 @@ Notes:
  RUN  v5.1.2 <repo>/backend
       Coverage enabled with v8
 
- ✓ tests/integration/health.test.ts (1 test) 1445ms
- ✓ tests/integration/errors.test.ts (4 tests) 1765ms
- ✓ tests/integration/authMiddleware.test.ts (9 tests) 2760ms
+ ✓ tests/integration/health.test.ts (1 test) 2132ms
+ ✓ tests/integration/errors.test.ts (4 tests) 3067ms
+ ✓ tests/integration/authMiddleware.test.ts (9 tests) 3963ms
    ✓ authenticate (via GET /api/auth/me) (6)
-     ✓ returns the current user for a valid Bearer token 336ms
- ✓ tests/integration/hardening.test.ts (10 tests) 3462ms
+     ✓ returns the current user for a valid Bearer token 565ms
+     ✓ returns 401 when the user behind a valid token no longer exists 583ms
+ ✓ tests/integration/hardening.test.ts (10 tests) 5353ms
    ✓ validation messages (1)
-     ✓ returns the first field problem as the error message, not a generic one 606ms
+     ✓ returns the first field problem as the error message, not a generic one 522ms
+   ✓ booking limits (1)
+     ✓ refuses more than 10 tickets in one booking 321ms
    ✓ add seats limit (1)
-     ✓ refuses to push the total above the seat limit and leaves seats unchanged 438ms
- ✓ tests/integration/myBookings.test.ts (10 tests) 3564ms
-   ✓ GET /api/bookings/me (3)
-     ✓ returns only the logged-in user's bookings, newest first, with event details 705ms
-   ✓ POST /api/bookings/:id/cancel (7)
-     ✓ cannot cancel the same booking twice, and seats are only returned once 317ms
- ✓ tests/integration/events.test.ts (16 tests) 4178ms
-   ✓ POST /api/events (16)
-     ✓ lets an admin create an event and returns it with an id 745ms
- ✓ tests/integration/bookTickets.test.ts (14 tests) 4541ms
-   ✓ POST /api/events/:id/book (14)
-     ✓ books tickets, reduces seats by that amount and stores the booking 642ms
-     ✓ keeps the price paid even if the admin changes the ticket price later 413ms
-     ✓ rejects zero tickets with 400 and leaves seats unchanged 302ms
-     ✓ never oversells when many users race for the last seats 489ms
- ✓ tests/integration/eventsQuery.test.ts (17 tests) 4450ms
-   ✓ GET /api/events (2)
-     ✓ lists only upcoming events, soonest first 458ms
-   ✓ GET /api/events/search (15)
-     ✓ finds events by partial name, ignoring case 326ms
-     ✓ filters by an inclusive date range 332ms
- ✓ tests/unit/bookings.rules.test.ts (14 tests) 236ms
- ✓ tests/integration/eventsAdmin.test.ts (23 tests) 5191ms
+     ✓ refuses to push the total above the seat limit and leaves seats unchanged 1054ms
+   ✓ event start dates (3)
+     ✓ rejects a date without time and asks for a full ISO date-time 362ms
+   ✓ passwords (1)
+     ✓ rejects passwords longer than bcrypt can use (72 bytes) 332ms
+ ✓ tests/integration/eventsAdmin.test.ts (23 tests) 7035ms
    ✓ PUT /api/events/:id (9)
-     ✓ lets an admin update some fields and returns the updated event 796ms
-     ✓ allows an event to keep its own code 362ms
-     ✓ rejects an invalid price with 400 394ms
- ✓ tests/integration/auth.test.ts (13 tests) 6028ms
+     ✓ lets an admin update some fields and returns the updated event 782ms
+     ✓ rejects an invalid price with 400 707ms
+   ✓ DELETE /api/events/:id (5)
+     ✓ allows deleting an event whose bookings were all cancelled 335ms
+ ✓ tests/integration/events.test.ts (16 tests) 7526ms
+   ✓ POST /api/events (16)
+     ✓ lets an admin create an event and returns it with an id 1155ms
+     ✓ rejects missing name with 400 314ms
+     ✓ rejects unknown category with 400 525ms
+     ✓ rejects invalid date with 400 448ms
+     ✓ rejects a duplicate event code with 409, ignoring letter case 384ms
+ ✓ tests/unit/bookings.rules.test.ts (14 tests) 624ms
+ ✓ tests/integration/myBookings.test.ts (10 tests) 8786ms
+   ✓ GET /api/bookings/me (3)
+     ✓ returns only the logged-in user's bookings, newest first, with event details 2125ms
+     ✓ marks bookings for events that have started as not cancellable 619ms
+     ✓ returns 401 without a token 312ms
+   ✓ POST /api/bookings/:id/cancel (7)
+     ✓ lets the owner cancel: status becomes CANCELLED and seats are returned 1065ms
+     ✓ returns 403 when someone else tries to cancel, and changes nothing 743ms
+     ✓ cannot cancel the same booking twice, and seats are only returned once 600ms
+     ✓ returns seats only once even if two cancel requests race 500ms
+     ✓ cannot cancel once the event has started 369ms
+ ✓ tests/integration/bookTickets.test.ts (14 tests) 9274ms
+   ✓ POST /api/events/:id/book (14)
+     ✓ books tickets, reduces seats by that amount and stores the booking 1269ms
+     ✓ can book every remaining seat 741ms
+     ✓ keeps the price paid even if the admin changes the ticket price later 1148ms
+     ✓ rejects zero tickets with 400 and leaves seats unchanged 439ms
+     ✓ rejects more tickets than seats available with 409 and leaves seats unchanged 418ms
+     ✓ rejects booking a sold-out event with 409 305ms
+     ✓ rejects booking an event that has already started with 409 328ms
+     ✓ never oversells when many users race for the last seats 1190ms
+ ✓ tests/integration/auth.test.ts (13 tests) 9344ms
    ✓ POST /api/auth/register (9)
-     ✓ creates a user and returns 201 without exposing the password 778ms
-     ✓ stores the password as a bcrypt hash, never in plain text 601ms
-     ✓ rejects an email that is already registered with 409 394ms
-     ✓ treats emails case-insensitively when checking for duplicates 346ms
-     ✓ ignores a role in the request body, so nobody can self-register as admin 309ms
+     ✓ creates a user and returns 201 without exposing the password 917ms
+     ✓ stores the password as a bcrypt hash, never in plain text 1043ms
+     ✓ rejects an email that is already registered with 409 570ms
+     ✓ treats emails case-insensitively when checking for duplicates 534ms
+     ✓ ignores a role in the request body, so nobody can self-register as admin 481ms
    ✓ POST /api/auth/login (4)
-     ✓ returns 200 with a JWT and the public user for valid credentials 673ms
-     ✓ accepts the email in any letter case 717ms
-     ✓ returns the same 401 for a wrong password and an unknown email (no account enumeration) 822ms
- ✓ tests/integration/rateLimit.test.ts (5 tests) 6491ms
-   ✓ rate limiting (5)
-     ✓ blocks repeated login attempts for the same email with 429 1363ms
-     ✓ counts login attempts per email, so other accounts are not locked out 1184ms
-     ✓ limits account sign-ups 703ms
-     ✓ does not limit anything when the limits are switched off (the test default) 1600ms
+     ✓ returns 200 with a JWT and the public user for valid credentials 939ms
+     ✓ accepts the email in any letter case 840ms
+     ✓ returns the same 401 for a wrong password and an unknown email (no account enumeration) 1754ms
+ ✓ tests/integration/eventsQuery.test.ts (17 tests) 8995ms
+   ✓ GET /api/events (2)
+     ✓ lists only upcoming events, soonest first 899ms
+     ✓ returns 401 without a token 370ms
+   ✓ GET /api/events/search (15)
+     ✓ finds events by partial name, ignoring case 726ms
+     ✓ finds events by partial venue 659ms
+     ✓ filters by category, ignoring case 442ms
+     ✓ filters by an inclusive date range 1036ms
+     ✓ filters by an inclusive price range in rupees 615ms
+     ✓ combines filters with AND 330ms
+     ✓ never returns past events 376ms
+     ✓ rejects a negative price with 400 559ms
+     ✓ rejects from after to with 400 329ms
+ ✓ tests/integration/rateLimit.test.ts (6 tests) 11272ms
+   ✓ rate limiting (6)
+     ✓ blocks repeated login attempts for the same email with 429 2236ms
+     ✓ only counts failed logins, so signing in and out repeatedly never locks someone out 317ms
+     ✓ counts login attempts per email, so other accounts are not locked out 2020ms
+     ✓ limits account sign-ups 1112ms
+     ✓ limits booking requests and leaves seats untouched when blocked 449ms
+     ✓ does not limit anything when the limits are switched off (the test default) 2949ms
 
  Test Files  12 passed (12)
-      Tests  136 passed (136)
-   Start at  13:57:07
-   Duration  15.30s (tests 42%, import 28%, setup 26%, transform 3%, worker 1%)
+      Tests  137 passed (137)
+   Start at  14:04:54
+   Duration  24.42s (tests 46%, import 25%, setup 25%, transform 3%, worker 1%)
 
  % Coverage report from v8
 -------------------|---------|----------|---------|---------|-------------------
 File               | % Stmts | % Branch | % Funcs | % Lines | Uncovered Line #s 
 -------------------|---------|----------|---------|---------|-------------------
-All files          |   96.73 |    86.79 |   97.87 |   97.71 |                   
+All files          |   96.73 |    86.87 |   97.87 |   97.71 |                   
  src               |     100 |      100 |     100 |     100 |                   
   app.ts           |     100 |      100 |     100 |     100 |                   
  src/config        |     100 |       50 |     100 |     100 |                   
   env.ts           |     100 |       50 |     100 |     100 | 16                
- src/middleware    |   98.48 |    86.04 |     100 |   98.41 |                   
+ src/middleware    |   98.48 |    86.36 |     100 |   98.41 |                   
   authenticate.ts  |     100 |      100 |     100 |     100 |                   
   errorHandler.ts  |     100 |    93.75 |     100 |     100 | 21                
-  rateLimit.ts     |     100 |    71.42 |     100 |     100 | 20,52             
+  rateLimit.ts     |     100 |       75 |     100 |     100 | 20,54             
   requireAdmin.ts  |   83.33 |       75 |     100 |   83.33 | 7                 
   validate.ts      |     100 |       80 |     100 |     100 | 19-28             
  src/modules/auth  |   91.11 |    81.25 |     100 |   95.23 |                   
