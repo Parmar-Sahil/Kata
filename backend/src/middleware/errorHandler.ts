@@ -4,6 +4,7 @@ import { AppError, NotFoundError } from '../shared/errors';
 /** Errors thrown by express.json() (body-parser) carry a `type` field. */
 interface BodyParserError {
   type?: string;
+  status?: number;
 }
 
 function fromBodyParser(error: unknown): AppError | null {
@@ -13,6 +14,13 @@ function fromBodyParser(error: unknown): AppError | null {
   }
   if (type === 'entity.too.large') {
     return new AppError(413, 'PAYLOAD_TOO_LARGE', 'Request body is too large');
+  }
+  // Other body-parser rejections (unknown encoding or charset, aborted request) are client errors too.
+  const status = (error as BodyParserError | null)?.status;
+  if (type && status && status >= 400 && status < 500) {
+    return status === 415
+      ? new AppError(415, 'UNSUPPORTED_MEDIA_TYPE', 'Request body encoding is not supported')
+      : new AppError(status, 'BAD_REQUEST', 'Request body could not be read');
   }
   return null;
 }

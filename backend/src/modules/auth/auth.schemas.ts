@@ -1,6 +1,8 @@
 import { z } from 'zod';
 
 export const MIN_PASSWORD_LENGTH = 8;
+/** bcrypt ignores everything after 72 bytes, so longer passwords would be silently weakened. */
+export const MAX_PASSWORD_BYTES = 72;
 
 const emailField = z
   .string({ error: 'Email is required' })
@@ -15,7 +17,7 @@ export const registerSchema = z.object({
   password: z
     .string({ error: 'Password is required' })
     .min(MIN_PASSWORD_LENGTH, `Password must be at least ${MIN_PASSWORD_LENGTH} characters`)
-    .max(128),
+    .refine((password) => Buffer.byteLength(password, 'utf8') <= MAX_PASSWORD_BYTES, `Password must be at most ${MAX_PASSWORD_BYTES} characters`),
 });
 
 export type RegisterBody = z.infer<typeof registerSchema>;

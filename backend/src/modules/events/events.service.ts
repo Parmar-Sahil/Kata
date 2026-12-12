@@ -4,7 +4,8 @@ import { paiseToRupees, rupeesToPaise } from '../../shared/money';
 import { BookingModel } from '../bookings/booking.model';
 import { EventModel, type Category, type Event, type EventDocument } from './event.model';
 import type { QueryFilter } from 'mongoose';
-import type { CreateEventBody, SearchEventsQuery, UpdateEventBody } from './events.schemas';
+import mongoose from 'mongoose';
+import { MAX_SEATS, type CreateEventBody, type SearchEventsQuery, type UpdateEventBody } from './events.schemas';
 
 export interface EventDto {
   id: string;
@@ -82,16 +83,21 @@ export async function updateEvent(id: string, input: UpdateEventBody): Promise<E
   return saveRejectingDuplicateCode(event);
 }
 
-/** Atomic $inc, so it's safe even while bookings are being made at the same time. */
+/**
+ * Atomic conditional $inc: safe while bookings happen at the same time,
+ * and the total can never go past MAX_SEATS.
+ */
 export async function addSeats(id: string, seats: number): Promise<EventDto> {
   assertValidId(id, eventNotFoundError);
-  const event = await EventModel.findByIdAndUpdate(
-    id,
+  const event = await EventModel.findOneAndUpdate(
+    { _id: id, seatsAvailable: { $lte: MAX_SEATS - seats } },
     { $inc: { seatsAvailable: seats } },
     { returnDocument: 'after' },
   );
-  if (!event) throw eventNotFoundError();
-  return toEventDto(event);
+  if (event) return toEventDto(event);
+
+  if (!(await EventModel.exists({ _id: id }))) throw eventNotFoundError();
+  throw new ConflictError('SEAT_LIMIT_REACHED', `An event can have at most ${MAX_SEATS.toLocaleString('en-IN')} seats`);
 }
 
 /**
@@ -101,14 +107,18 @@ export async function addSeats(id: string, seats: number): Promise<EventDto> {
 export async function deleteEvent(id: string): Promise<void> {
   const event = await findEventOrThrow(id);
 
-  if (await BookingModel.exists({ event: event._id, status: 'CONFIRMED' })) {
-    throw new ConflictError(
-      'EVENT_HAS_BOOKINGS',
-      'This event has confirmed bookings and cannot be deleted',
-    );
-  }
-
-  await event.deleteOne();
+  // The check and the delete run in one transaction. A booking made at the same moment
+  // writes to the same event document, so one of the two transactions is retried and the
+  // check sees the new booking instead of orphaning it.
+  await mongoose.connection.transaction(async (session) => {
+    if (await BookingModel.exists({ event: event._id, status: 'CONFIRMED' }).session(session)) {
+      throw new ConflictError(
+        'EVENT_HAS_BOOKINGS',
+        'This event has confirmed bookings and cannot be deleted',
+      );
+    }
+    await EventModel.deleteOne({ _id: event._id }, { session });
+  });
 }
 
 function escapeRegex(text: string): string {

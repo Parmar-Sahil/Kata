@@ -26,8 +26,10 @@ export const categoryField = z
   .toUpperCase()
   .pipe(z.enum(CATEGORIES, { error: `Category must be one of: ${CATEGORIES.join(', ')}` }));
 
-const startsAtField = z.coerce
-  .date({ error: 'Start date must be a valid date' })
+// Only full ISO 8601 date-times (e.g. 2030-05-01T18:30:00Z), so "2030" or a bare number can't sneak in.
+const startsAtField = z.iso
+  .datetime({ offset: true, error: 'Start date must be a full ISO date and time, e.g. 2030-05-01T18:30:00Z' })
+  .transform((value) => new Date(value))
   .refine((date) => date.getTime() > Date.now(), 'Start date must be in the future');
 
 export const priceField = z
