@@ -3,6 +3,7 @@ import { ApiError } from '../api/client';
 import { CATEGORIES, type Category, type EventInput, type EventItem } from '../api/types';
 import { CATEGORY_STYLES } from '../utils/categories';
 import { formatPrice, toDateTimeLocalValue } from '../utils/format';
+import { LIMITS } from '../utils/limits';
 import { compactErrors, requiredError, type FieldErrors } from '../utils/validation';
 import { Modal } from './Modal';
 import { ErrorAlert, TextField } from './ui';
@@ -21,11 +22,8 @@ interface FormValues {
 
 const CODE_PATTERN = /^[A-Za-z0-9-]+$/;
 
-// Same limits as the API.
-const MAX_CODE_LENGTH = 20;
-const MAX_TEXT_LENGTH = 120;
-const MAX_PRICE = 1_000_000;
-const MAX_SEATS = 1_000_000;
+const { eventCodeLength: MAX_CODE_LENGTH, eventTextLength: MAX_TEXT_LENGTH, ticketPrice: MAX_PRICE, seats: MAX_SEATS } =
+  LIMITS;
 
 const tooLong = (value: string, label: string, max: number) =>
   value.trim().length > max ? `${label} must be at most ${max} characters` : undefined;

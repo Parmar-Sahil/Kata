@@ -1,7 +1,8 @@
-export const MIN_PASSWORD_LENGTH = 8;
-/** bcrypt (used by the API) only reads the first 72 bytes of a password. */
-export const MAX_PASSWORD_BYTES = 72;
-export const MAX_NAME_LENGTH = 100;
+import { LIMITS } from './limits';
+
+export const MIN_PASSWORD_LENGTH = LIMITS.passwordMinLength;
+export const MAX_PASSWORD_BYTES = LIMITS.passwordBytes;
+export const MAX_NAME_LENGTH = LIMITS.userNameLength;
 
 export function passwordError(password: string): string | undefined {
   if (password.length < MIN_PASSWORD_LENGTH) return `Password must be at least ${MIN_PASSWORD_LENGTH} characters`;

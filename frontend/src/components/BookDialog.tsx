@@ -5,6 +5,7 @@ import { ApiError } from '../api/client';
 import { eventsApi } from '../api/endpoints';
 import type { Booking, EventItem } from '../api/types';
 import { formatEventDate, formatPrice } from '../utils/format';
+import { LIMITS } from '../utils/limits';
 import { Modal } from './Modal';
 import { ErrorAlert } from './ui';
 
@@ -14,8 +15,8 @@ interface BookDialogProps {
   onClose: () => void;
 }
 
-/** Same cap as the API, so one buyer can't take a whole event in one order. */
-export const MAX_TICKETS_PER_BOOKING = 10;
+// Same cap as the API, so one buyer can't take a whole event in one order.
+const MAX_TICKETS_PER_BOOKING = LIMITS.ticketsPerBooking;
 
 const clamp = (value: number, min: number, max: number) => Math.min(Math.max(value, min), max);
 

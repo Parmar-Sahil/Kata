@@ -8,6 +8,7 @@ import {
   compactErrors,
   emailError,
   MAX_NAME_LENGTH,
+  MAX_PASSWORD_BYTES,
   MIN_PASSWORD_LENGTH,
   passwordError,
   requiredError,
@@ -91,7 +92,7 @@ export default function RegisterPage() {
           value={form.password}
           onChange={(e) => update('password')(e.target.value)}
           error={errors.password}
-          hint={`${MIN_PASSWORD_LENGTH} to 72 characters`}
+          hint={`${MIN_PASSWORD_LENGTH} to ${MAX_PASSWORD_BYTES} characters`}
         />
         <button type="submit" className="btn-primary w-full" disabled={submitting}>
           {submitting ? 'Creating account…' : 'Create account'}

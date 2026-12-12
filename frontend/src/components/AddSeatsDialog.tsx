@@ -2,11 +2,10 @@ import { useState, type FormEvent } from 'react';
 import { ApiError } from '../api/client';
 import type { EventItem } from '../api/types';
 import { seatCount } from '../utils/format';
+import { LIMITS } from '../utils/limits';
 import { Modal } from './Modal';
 import { TextField } from './ui';
 
-/** Same limit as the API: an event can never hold more than this many seats. */
-const MAX_SEATS = 1_000_000;
 
 interface AddSeatsDialogProps {
   event: EventItem;
@@ -20,7 +19,8 @@ export function AddSeatsDialog({ event, onSubmit, onClose }: AddSeatsDialogProps
   const [saving, setSaving] = useState(false);
 
   const seats = Number(value);
-  const room = Math.max(MAX_SEATS - event.seatsAvailable, 0);
+  // An event can never hold more than LIMITS.seats seats in total.
+  const room = Math.max(LIMITS.seats - event.seatsAvailable, 0);
   const valid = value.trim() !== '' && Number.isInteger(seats) && seats >= 1;
 
   function problem(): string | null {
