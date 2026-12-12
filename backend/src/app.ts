@@ -1,0 +1,18 @@
+import cors from 'cors';
+import express, { type Express } from 'express';
+import helmet from 'helmet';
+import { env } from './config/env';
+
+/**
+ * Builds the Express app without starting a server,
+ * so tests can call it directly with Supertest.
+ */
+export function createApp(): Express {
+  const app = express();
+
+  app.use(helmet());
+  app.use(cors({ origin: env.CORS_ORIGIN.split(',').map((origin) => origin.trim()) }));
+  app.use(express.json({ limit: '10kb' }));
+
+  return app;
+}
