@@ -88,7 +88,7 @@ export async function addSeats(id: string, seats: number): Promise<EventDto> {
   const event = await EventModel.findByIdAndUpdate(
     id,
     { $inc: { seatsAvailable: seats } },
-    { new: true },
+    { returnDocument: 'after' },
   );
   if (!event) throw eventNotFoundError();
   return toEventDto(event);

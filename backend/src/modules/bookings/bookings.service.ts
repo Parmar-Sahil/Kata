@@ -114,7 +114,7 @@ export async function bookTickets(
     const event = await EventModel.findOneAndUpdate(
       { _id: eventId, seatsAvailable: { $gte: tickets }, startsAt: { $gt: now } },
       { $inc: { seatsAvailable: -tickets } },
-      { new: true, session },
+      { returnDocument: 'after', session },
     );
     if (!event) return explainFailedBooking(eventId, tickets, now, session);
 
@@ -191,7 +191,7 @@ export async function cancelBooking(userId: string, bookingId: string): Promise<
     const cancelled = await BookingModel.findOneAndUpdate(
       { _id: booking._id, status: 'CONFIRMED' },
       { $set: { status: 'CANCELLED', cancelledAt: now } },
-      { new: true, session },
+      { returnDocument: 'after', session },
     );
     if (!cancelled) throw cancelRejectionError('ALREADY_CANCELLED');
 
