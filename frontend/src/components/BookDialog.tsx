@@ -1,4 +1,5 @@
 import { Minus, Plus } from 'lucide-react';
+import { AnimatePresence, motion } from 'motion/react';
 import { useState } from 'react';
 import { ApiError } from '../api/client';
 import { eventsApi } from '../api/endpoints';
@@ -38,7 +39,7 @@ export function BookDialog({ event, onBooked, onClose }: BookDialogProps) {
 
   return (
     <Modal title="Book tickets" onClose={onClose}>
-      <div className="rounded-2xl bg-slate-50 p-4">
+      <div className="rounded-2xl bg-gradient-to-br from-brand-50 to-fuchsia-50 p-4 ring-1 ring-brand-100">
         <p className="font-semibold text-slate-900">{event.name}</p>
         <p className="mt-0.5 text-sm text-slate-500">
           {formatEventDate(event.startsAt)} · {event.venue}
@@ -53,7 +54,7 @@ export function BookDialog({ event, onBooked, onClose }: BookDialogProps) {
         <div className="flex items-center gap-2">
           <button
             type="button"
-            className="btn-secondary h-10 w-10 p-0"
+            className="btn-secondary h-11 w-11 rounded-full p-0 active:scale-90"
             aria-label="Remove a ticket"
             disabled={tickets <= 1}
             onClick={() => setTickets((n) => n - 1)}
@@ -72,7 +73,7 @@ export function BookDialog({ event, onBooked, onClose }: BookDialogProps) {
           />
           <button
             type="button"
-            className="btn-secondary h-10 w-10 p-0"
+            className="btn-secondary h-11 w-11 rounded-full p-0 active:scale-90"
             aria-label="Add a ticket"
             disabled={tickets >= maxTickets}
             onClick={() => setTickets((n) => n + 1)}
@@ -86,9 +87,17 @@ export function BookDialog({ event, onBooked, onClose }: BookDialogProps) {
         <span className="text-sm text-slate-500">
           {tickets} × {formatPrice(event.ticketPrice)}
         </span>
-        <span data-testid="total" className="text-2xl font-extrabold text-slate-900">
+        {/* Re-keyed on change so the new total pops in; the text is always the exact value. */}
+        <motion.span
+          key={total}
+          data-testid="total"
+          initial={{ scale: 1.18, color: '#4f46e5' }}
+          animate={{ scale: 1, color: '#0f172a' }}
+          transition={{ type: 'spring', stiffness: 500, damping: 22 }}
+          className="inline-block origin-right text-2xl font-extrabold tabular-nums"
+        >
           {formatPrice(total)}
-        </span>
+        </motion.span>
       </div>
 
       {error && (
@@ -101,9 +110,25 @@ export function BookDialog({ event, onBooked, onClose }: BookDialogProps) {
         <button type="button" className="btn-secondary" onClick={onClose}>
           Cancel
         </button>
-        <button type="button" className="btn-primary" onClick={confirm} disabled={submitting}>
-          {submitting ? 'Booking…' : 'Confirm booking'}
-        </button>
+        <motion.button
+          type="button"
+          className="btn-primary min-h-11 bg-gradient-to-r from-brand-600 to-fuchsia-600 hover:from-brand-700 hover:to-fuchsia-700"
+          onClick={confirm}
+          disabled={submitting}
+          whileTap={{ scale: 0.97 }}
+        >
+          <AnimatePresence mode="wait" initial={false}>
+            <motion.span
+              key={submitting ? 'busy' : 'idle'}
+              initial={{ opacity: 0, y: 6 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -6 }}
+              transition={{ duration: 0.15 }}
+            >
+              {submitting ? 'Booking…' : 'Confirm booking'}
+            </motion.span>
+          </AnimatePresence>
+        </motion.button>
       </div>
     </Modal>
   );
