@@ -1,6 +1,7 @@
 import { ConflictError, NotFoundError } from '../../shared/errors';
 import { assertValidId, isDuplicateKeyError } from '../../shared/mongo';
 import { paiseToRupees, rupeesToPaise } from '../../shared/money';
+import { BookingModel } from '../bookings/booking.model';
 import { EventModel, type Category, type Event, type EventDocument } from './event.model';
 import type { QueryFilter } from 'mongoose';
 import type { CreateEventBody, SearchEventsQuery, UpdateEventBody } from './events.schemas';
@@ -93,8 +94,20 @@ export async function addSeats(id: string, seats: number): Promise<EventDto> {
   return toEventDto(event);
 }
 
+/**
+ * Deleting an event with live bookings would silently wipe out what customers paid for,
+ * so it is refused; admins must have those bookings cancelled first.
+ */
 export async function deleteEvent(id: string): Promise<void> {
   const event = await findEventOrThrow(id);
+
+  if (await BookingModel.exists({ event: event._id, status: 'CONFIRMED' })) {
+    throw new ConflictError(
+      'EVENT_HAS_BOOKINGS',
+      'This event has confirmed bookings and cannot be deleted',
+    );
+  }
+
   await event.deleteOne();
 }
 
