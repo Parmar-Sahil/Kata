@@ -18,7 +18,8 @@ export default defineConfig({
     coverage: {
       provider: 'v8',
       include: ['src/**/*.ts'],
-      exclude: ['src/server.ts', 'src/scripts/**'],
+      // Startup wiring and scripts are exercised by running the app, not by unit tests.
+      exclude: ['src/server.ts', 'src/scripts/**', 'src/lib/db.ts', 'src/**/*.d.ts'],
       reporter: ['text', 'html', 'json-summary'],
     },
   },
