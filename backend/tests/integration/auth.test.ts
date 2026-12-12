@@ -1,4 +1,5 @@
 import bcrypt from 'bcryptjs';
+import jwt from 'jsonwebtoken';
 import mongoose from 'mongoose';
 import request from 'supertest';
 import { describe, expect, it } from 'vitest';
@@ -84,5 +85,60 @@ describe('POST /api/auth/register', () => {
 
     expect(response.status).toBe(201);
     expect(response.body.user.role).toBe('USER');
+  });
+});
+
+describe('POST /api/auth/login', () => {
+  async function registerAsha() {
+    await request(app).post('/api/auth/register').send(validUser);
+  }
+
+  it('returns 200 with a JWT and the public user for valid credentials', async () => {
+    await registerAsha();
+
+    const response = await request(app)
+      .post('/api/auth/login')
+      .send({ email: validUser.email, password: validUser.password });
+
+    expect(response.status).toBe(200);
+    expect(response.body.token).toEqual(expect.any(String));
+    expect(response.body.user).toMatchObject({ email: 'asha@example.com', role: 'USER' });
+
+    const payload = jwt.verify(response.body.token, process.env.JWT_SECRET!) as jwt.JwtPayload;
+    expect(payload.sub).toBe(response.body.user.id);
+    expect(payload.role).toBe('USER');
+  });
+
+  it('accepts the email in any letter case', async () => {
+    await registerAsha();
+
+    const response = await request(app)
+      .post('/api/auth/login')
+      .send({ email: 'ASHA@example.COM', password: validUser.password });
+
+    expect(response.status).toBe(200);
+  });
+
+  it('returns the same 401 for a wrong password and an unknown email (no account enumeration)', async () => {
+    await registerAsha();
+
+    const wrongPassword = await request(app)
+      .post('/api/auth/login')
+      .send({ email: validUser.email, password: 'wrong-password' });
+    const unknownEmail = await request(app)
+      .post('/api/auth/login')
+      .send({ email: 'nobody@example.com', password: validUser.password });
+
+    expect(wrongPassword.status).toBe(401);
+    expect(unknownEmail.status).toBe(401);
+    expect(wrongPassword.body.error.code).toBe('INVALID_CREDENTIALS');
+    expect(unknownEmail.body.error).toEqual(wrongPassword.body.error);
+  });
+
+  it('rejects a missing password with 400', async () => {
+    const response = await request(app).post('/api/auth/login').send({ email: validUser.email });
+
+    expect(response.status).toBe(400);
+    expect(response.body.error.code).toBe('VALIDATION_ERROR');
   });
 });
