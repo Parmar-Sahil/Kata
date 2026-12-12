@@ -114,6 +114,39 @@ describe('DELETE /api/events/:id', () => {
     expect(await EventModel.findById(event.id)).toBeNull();
   });
 
+  it('refuses to delete an event that has confirmed bookings (409)', async () => {
+    const event = await insertEvent({ seatsAvailable: 10 });
+    await request(app)
+      .post(`/api/events/${event.id}/book`)
+      .set('Authorization', user.auth)
+      .send({ tickets: 2 });
+
+    const response = await request(app)
+      .delete(`/api/events/${event.id}`)
+      .set('Authorization', admin.auth);
+
+    expect(response.status).toBe(409);
+    expect(response.body.error.code).toBe('EVENT_HAS_BOOKINGS');
+    expect(await EventModel.findById(event.id)).not.toBeNull();
+  });
+
+  it('allows deleting an event whose bookings were all cancelled', async () => {
+    const event = await insertEvent({ seatsAvailable: 10 });
+    const booked = await request(app)
+      .post(`/api/events/${event.id}/book`)
+      .set('Authorization', user.auth)
+      .send({ tickets: 2 });
+    await request(app)
+      .post(`/api/bookings/${booked.body.booking.id}/cancel`)
+      .set('Authorization', user.auth);
+
+    const response = await request(app)
+      .delete(`/api/events/${event.id}`)
+      .set('Authorization', admin.auth);
+
+    expect(response.status).toBe(204);
+  });
+
   it('returns 404 for an unknown event', async () => {
     const response = await request(app)
       .delete(`/api/events/${UNKNOWN_ID}`)
