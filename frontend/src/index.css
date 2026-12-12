@@ -60,3 +60,10 @@
 @utility card {
   @apply rounded-2xl border border-slate-200/80 bg-white shadow-sm;
 }
+/* Horizontal chip/tab rows stay swipeable without a visible scrollbar. */
+@utility no-scrollbar {
+  scrollbar-width: none;
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}

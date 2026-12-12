@@ -109,7 +109,7 @@ export default function MyBookingsPage() {
 
       {bookings && bookings.length > 0 && (
         <>
-          <div role="tablist" aria-label="Filter bookings" className="flex gap-1 overflow-x-auto overflow-y-hidden border-b border-slate-200">
+          <div role="tablist" aria-label="Filter bookings" className="no-scrollbar flex gap-1 overflow-x-auto overflow-y-hidden border-b border-slate-200">
             {TABS.map(({ id, label }) => {
               const selected = tab === id;
               return (

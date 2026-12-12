@@ -17,7 +17,7 @@ export function CategoryChips({ active, onPick }: CategoryChipsProps) {
   ];
 
   return (
-    <div role="group" aria-label="Quick filters" className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:px-0">
+    <div role="group" aria-label="Quick filters" className="no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4 py-1 sm:mx-0 sm:px-0">
       {chips.map(({ value, label, icon: Icon }) => {
         const isActive = active === value;
         return (
