@@ -1,5 +1,5 @@
 import mongoose, { type ClientSession } from 'mongoose';
-import { ConflictError } from '../../shared/errors';
+import { AppError, ConflictError, ForbiddenError, NotFoundError } from '../../shared/errors';
 import { assertValidId } from '../../shared/mongo';
 import { paiseToRupees } from '../../shared/money';
 import { EventModel, type Category, type EventDocument } from '../events/event.model';
@@ -11,6 +11,7 @@ import {
   cancelRejection,
   type BookingRejection,
   type BookingStatus,
+  type CancelRejection,
 } from './bookings.rules';
 
 export interface BookingEventSummary {
@@ -132,5 +133,73 @@ export async function bookTickets(
       { session },
     );
     return toBookingDto(booking!, event, now);
+  });
+}
+
+export async function listBookingsForUser(userId: string): Promise<BookingDto[]> {
+  const bookings = await BookingModel.find({ user: userId }).sort({ bookedAt: -1, _id: -1 });
+  const events = await EventModel.find({ _id: { $in: bookings.map((booking) => booking.event) } });
+  const eventsById = new Map(events.map((event) => [event.id as string, event]));
+
+  const now = new Date();
+  return bookings.map((booking) =>
+    toBookingDto(booking, eventsById.get(booking.event.toString()) ?? null, now),
+  );
+}
+
+function bookingNotFoundError(): NotFoundError {
+  return new NotFoundError('Booking not found', 'BOOKING_NOT_FOUND');
+}
+
+function cancelRejectionError(reason: CancelRejection): AppError {
+  switch (reason) {
+    case 'NOT_BOOKING_OWNER':
+      return new ForbiddenError('You can only cancel your own bookings', reason);
+    case 'ALREADY_CANCELLED':
+      return new ConflictError(reason, 'This booking is already cancelled');
+    case 'EVENT_ALREADY_STARTED':
+      return new ConflictError(reason, 'Bookings cannot be cancelled after the event has started');
+  }
+}
+
+/**
+ * Cancels a booking and returns its seats, in one transaction.
+ * The status flip is conditional (only CONFIRMED -> CANCELLED), so even two
+ * simultaneous cancel requests can only return the seats once.
+ */
+export async function cancelBooking(userId: string, bookingId: string): Promise<BookingDto> {
+  assertValidId(bookingId, bookingNotFoundError);
+  const now = new Date();
+
+  return mongoose.connection.transaction(async (session) => {
+    const booking = await BookingModel.findById(bookingId).session(session);
+    if (!booking) throw bookingNotFoundError();
+
+    const event = await EventModel.findById(booking.event).session(session);
+    const reason = cancelRejection(
+      {
+        ownerId: booking.user.toString(),
+        status: booking.status,
+        // A missing event can't be attended any more, so treat it as already started.
+        eventStartsAt: event?.startsAt ?? new Date(0),
+      },
+      userId,
+      now,
+    );
+    if (reason) throw cancelRejectionError(reason);
+
+    const cancelled = await BookingModel.findOneAndUpdate(
+      { _id: booking._id, status: 'CONFIRMED' },
+      { $set: { status: 'CANCELLED', cancelledAt: now } },
+      { new: true, session },
+    );
+    if (!cancelled) throw cancelRejectionError('ALREADY_CANCELLED');
+
+    await EventModel.updateOne(
+      { _id: booking.event },
+      { $inc: { seatsAvailable: booking.tickets } },
+      { session },
+    );
+    return toBookingDto(cancelled, event, now);
   });
 }
