@@ -19,11 +19,12 @@ A full-stack event ticket booking app built test-first (TDD) for the Incubyte So
 
 - Register, log in and stay logged in (JWT). Every event page needs a login.
 - Dashboard of upcoming events, soonest first, with clear "Only 5 left" and "Sold out" states.
-- Search by name, venue, category, date range and price range.
+- One-tap category chips, plus search by name, venue, category, date range and price range.
 - Book 1 or more tickets. Seats never oversell, even when many users book at the same moment.
-- My bookings: newest first, with confirmed and cancelled states. Cancelling gives the seats back.
+- My bookings: ticket-style cards, newest first, with All / Upcoming / Past / Cancelled tabs. Cancelling gives the seats back.
 - Admin: create, edit (partial update) and delete events, and add seats. Events with confirmed bookings can't be deleted.
 - Responsive UI: top navbar on desktop, bottom tab bar on phones.
+- Animated, but calm: spring dialogs, sliding toasts, a gliding nav pill, staggered cards and skeleton loaders. Motion is turned down automatically when the OS asks for reduced motion.
 
 ## Tech stack
 
@@ -34,6 +35,7 @@ A full-stack event ticket booking app built test-first (TDD) for the Incubyte So
 | Validation | Zod | One schema gives parsing, types and readable error messages |
 | Auth | JWT + bcrypt | Stateless API, hashed passwords |
 | Frontend | React 19, Vite 8, Tailwind CSS v4, React Router | Fast dev loop, small bundle |
+| Motion | Motion (successor of Framer Motion) | Spring animations, shared layout transitions, respects reduced-motion |
 | Tests | Vitest, Supertest, mongodb-memory-server, React Testing Library | Real MongoDB in tests, user-level UI tests |
 | CI | GitHub Actions | Typecheck, tests with coverage and build on every push |
 
@@ -211,7 +213,7 @@ Both apps run on Vercel, with MongoDB Atlas as the database.
 | | |
 |---|---|
 | Login ![Login](docs/screenshots/01-login.jpg) | Dashboard ![Dashboard](docs/screenshots/02-dashboard.jpg) |
-| Search ![Search](docs/screenshots/03-search.jpg) | Booking dialog ![Booking](docs/screenshots/04-book-dialog.jpg) |
+| Category filter ![Category filter](docs/screenshots/03-search.jpg) | Booking dialog ![Booking](docs/screenshots/04-book-dialog.jpg) |
 | Cancel confirmation ![Cancel](docs/screenshots/05-cancel-confirm.jpg) | My bookings ![My bookings](docs/screenshots/06-my-bookings.jpg) |
 | Admin events ![Admin](docs/screenshots/07-admin-events.jpg) | Edit event ![Edit](docs/screenshots/08-admin-edit.jpg) |
 | Add seats ![Add seats](docs/screenshots/09-admin-add-seats.jpg) | Delete blocked by bookings ![Delete blocked](docs/screenshots/10-delete-blocked.jpg) |
