@@ -133,3 +133,56 @@ describe('DELETE /api/events/:id', () => {
     expect(await EventModel.findById(event.id)).not.toBeNull();
   });
 });
+
+describe('POST /api/events/:id/add-seats', () => {
+  const addSeats = (id: string, body: unknown, auth = admin.auth) =>
+    request(app).post(`/api/events/${id}/add-seats`).set('Authorization', auth).send(body as object);
+
+  it('lets an admin add seats and returns the updated event', async () => {
+    const event = await insertEvent({ seatsAvailable: 10 });
+
+    const response = await addSeats(event.id, { seats: 50 });
+
+    expect(response.status).toBe(200);
+    expect(response.body.event).toMatchObject({ id: event.id, seatsAvailable: 60 });
+    expect((await EventModel.findById(event.id))!.seatsAvailable).toBe(60);
+  });
+
+  it('can reopen a sold-out event', async () => {
+    const event = await insertEvent({ seatsAvailable: 0 });
+
+    const response = await addSeats(event.id, { seats: 5 });
+
+    expect(response.body.event.seatsAvailable).toBe(5);
+  });
+
+  it.each([
+    ['zero seats', { seats: 0 }],
+    ['negative seats', { seats: -3 }],
+    ['fractional seats', { seats: 2.5 }],
+    ['seats as a string', { seats: '10' }],
+    ['a missing seat count', {}],
+  ])('rejects %s with 400 and leaves seats unchanged', async (_case, body) => {
+    const event = await insertEvent({ seatsAvailable: 10 });
+
+    const response = await addSeats(event.id, body);
+
+    expect(response.status).toBe(400);
+    expect((await EventModel.findById(event.id))!.seatsAvailable).toBe(10);
+  });
+
+  it('returns 404 for an unknown event', async () => {
+    const response = await addSeats(UNKNOWN_ID, { seats: 5 });
+
+    expect(response.status).toBe(404);
+  });
+
+  it('returns 403 for a regular user', async () => {
+    const event = await insertEvent({ seatsAvailable: 10 });
+
+    const response = await addSeats(event.id, { seats: 5 }, user.auth);
+
+    expect(response.status).toBe(403);
+    expect((await EventModel.findById(event.id))!.seatsAvailable).toBe(10);
+  });
+});
