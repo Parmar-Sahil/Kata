@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { inDays, makeEvent } from '../test/fixtures';
@@ -62,5 +62,33 @@ describe('EventFormDialog', () => {
     expect(screen.getByText('Price must be at most ₹10,00,000')).toBeInTheDocument();
     expect(screen.getByText('Seats must be at most 10,00,000')).toBeInTheDocument();
     expect(onSubmit).not.toHaveBeenCalled();
+  });
+});
+
+describe('EventFormDialog date and time', () => {
+  it('asks for a time once a date is picked', async () => {
+    const onSubmit = vi.fn();
+    render(<EventFormDialog onSubmit={onSubmit} onClose={vi.fn()} />);
+
+    await userEvent.click(screen.getByRole('button', { name: /^date/i }));
+    await userEvent.click(screen.getByRole('button', { name: /next month/i }));
+    const calendar = screen.getByRole('dialog', { name: /choose a date/i });
+    await userEvent.click(within(calendar).getAllByRole('button', { pressed: false }).find((b) => /^\d+ /.test(b.getAttribute('aria-label') ?? ''))!);
+    await userEvent.click(screen.getByRole('button', { name: /create event/i }));
+
+    expect(screen.getByText('Pick a start time')).toBeInTheDocument();
+    expect(onSubmit).not.toHaveBeenCalled();
+  });
+
+  it('offers times every 30 minutes and keeps an existing odd time', async () => {
+    render(<EventFormDialog event={makeEvent({ startsAt: new Date(2030, 4, 1, 14, 29).toISOString() })} onSubmit={vi.fn()} onClose={vi.fn()} />);
+
+    const time = screen.getByRole('combobox', { name: /^time/i });
+    expect(time).toHaveTextContent('2:29 pm');
+    await userEvent.click(time);
+
+    expect(screen.getByRole('option', { name: '12:00 am' })).toBeInTheDocument();
+    expect(screen.getByRole('option', { name: '7:30 pm' })).toBeInTheDocument();
+    expect(screen.getByRole('option', { name: '2:29 pm' })).toHaveAttribute('aria-selected', 'true');
   });
 });

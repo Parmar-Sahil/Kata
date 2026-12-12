@@ -24,12 +24,31 @@ const renderPage = () =>
 
 const rowFor = (name: string) => screen.getByRole('cell', { name }).closest('tr')!;
 
+const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+
+/** Opens the date picker, pages forward to the month and clicks the day (date is YYYY-MM-DD). */
+async function pickDate(dialog: HTMLElement, date: string) {
+  const [year, month, day] = date.split('-').map(Number);
+  await userEvent.click(within(dialog).getByRole('button', { name: /^date/i }));
+  const calendar = screen.getByRole('dialog', { name: /choose a date/i });
+  for (let i = 0; i < 120 && !within(calendar).queryByText(`${MONTHS[month - 1]} ${year}`); i++) {
+    await userEvent.click(within(calendar).getByRole('button', { name: /next month/i }));
+  }
+  await userEvent.click(within(calendar).getByRole('button', { name: `${day} ${MONTHS[month - 1]} ${year}` }));
+}
+
+async function pickOption(dialog: HTMLElement, label: string, option: string) {
+  await userEvent.click(within(dialog).getByRole('combobox', { name: new RegExp(`^${label}`, 'i') }));
+  await userEvent.click(screen.getByRole('option', { name: option }));
+}
+
 async function fillEventForm(values: Partial<Record<string, string>>) {
-  const dialog = screen.getByRole('dialog');
+  const dialog = screen.getByRole('dialog', { name: /event/i });
   for (const [label, value] of Object.entries(values)) {
-    const field = within(dialog).getByLabelText(new RegExp(`^${label}`, 'i'));
-    if (field.tagName === 'SELECT') await userEvent.selectOptions(field, value!);
+    if (label === 'Date') await pickDate(dialog, value!);
+    else if (label === 'Time' || label === 'Category') await pickOption(dialog, label, value!);
     else {
+      const field = within(dialog).getByLabelText(new RegExp(`^${label}`, 'i'));
       await userEvent.clear(field);
       await userEvent.type(field, value!);
     }
@@ -77,8 +96,9 @@ describe('AdminEventsPage', () => {
       'Event code': 'jazz-1',
       Name: 'Jazz Evening',
       Venue: 'Blue Frog, Mumbai',
-      Category: 'CONCERT',
-      'Date and time': '2030-05-01T19:30',
+      Category: 'Concert',
+      Date: '2030-05-01',
+      Time: '7:30 pm',
       'Ticket price': '799.50',
       'Seats available': '120',
     });
@@ -109,7 +129,8 @@ describe('AdminEventsPage', () => {
       'Event code': 'ROCK-1',
       Name: 'Copy',
       Venue: 'Pune',
-      'Date and time': '2030-05-01T19:30',
+      Date: '2030-05-01',
+      Time: '7:30 pm',
       'Ticket price': '100',
       'Seats available': '10',
     });
