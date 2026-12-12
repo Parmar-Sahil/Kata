@@ -1,8 +1,9 @@
 import { ConflictError } from '../../shared/errors';
 import { isDuplicateKeyError } from '../../shared/mongo';
 import { paiseToRupees, rupeesToPaise } from '../../shared/money';
-import { EventModel, type Category, type EventDocument } from './event.model';
-import type { CreateEventBody } from './events.schemas';
+import { EventModel, type Category, type Event, type EventDocument } from './event.model';
+import type { QueryFilter } from 'mongoose';
+import type { CreateEventBody, SearchEventsQuery } from './events.schemas';
 
 export interface EventDto {
   id: string;
@@ -47,4 +48,43 @@ export async function createEvent(input: CreateEventBody): Promise<EventDto> {
     if (isDuplicateKeyError(error)) throw duplicateCodeError(input.code);
     throw error;
   }
+}
+
+function escapeRegex(text: string): string {
+  return text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+function containsIgnoringCase(text: string): RegExp {
+  return new RegExp(escapeRegex(text), 'i');
+}
+
+/**
+ * Builds the Mongo filter for upcoming events matching every given criterion (AND).
+ * Events that have already started are never returned.
+ */
+function buildUpcomingFilter(query: SearchEventsQuery, now: Date): QueryFilter<Event> {
+  const startsAt: { $gt: Date; $gte?: Date; $lte?: Date } = { $gt: now };
+  if (query.from) startsAt.$gte = query.from;
+  if (query.to) startsAt.$lte = query.to;
+
+  const filter: QueryFilter<Event> = { startsAt };
+  if (query.name) filter.name = containsIgnoringCase(query.name);
+  if (query.venue) filter.venue = containsIgnoringCase(query.venue);
+  if (query.category) filter.category = query.category;
+
+  if (query.minPrice !== undefined || query.maxPrice !== undefined) {
+    filter.ticketPricePaise = {
+      ...(query.minPrice !== undefined && { $gte: rupeesToPaise(query.minPrice) }),
+      ...(query.maxPrice !== undefined && { $lte: rupeesToPaise(query.maxPrice) }),
+    };
+  }
+  return filter;
+}
+
+export async function searchUpcomingEvents(query: SearchEventsQuery = {}): Promise<EventDto[]> {
+  const events = await EventModel.find(buildUpcomingFilter(query, new Date())).sort({
+    startsAt: 1,
+    name: 1,
+  });
+  return events.map(toEventDto);
 }

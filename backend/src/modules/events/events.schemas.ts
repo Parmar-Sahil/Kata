@@ -55,3 +55,31 @@ const eventFields = {
 export const createEventSchema = z.object(eventFields);
 
 export type CreateEventBody = z.infer<typeof createEventSchema>;
+
+const optionalSearchText = z.string().trim().max(120).optional();
+const optionalQueryPrice = z.coerce
+  .number({ error: 'Price must be a number' })
+  .min(0, 'Price cannot be negative')
+  .optional();
+const optionalQueryDate = z.coerce.date({ error: 'Date must be a valid date' }).optional();
+
+export const searchEventsSchema = z
+  .object({
+    name: optionalSearchText,
+    venue: optionalSearchText,
+    category: categoryField.optional(),
+    from: optionalQueryDate,
+    to: optionalQueryDate,
+    minPrice: optionalQueryPrice,
+    maxPrice: optionalQueryPrice,
+  })
+  .refine(
+    ({ minPrice, maxPrice }) => minPrice === undefined || maxPrice === undefined || minPrice <= maxPrice,
+    { path: ['minPrice'], message: 'minPrice cannot be greater than maxPrice' },
+  )
+  .refine(({ from, to }) => !from || !to || from <= to, {
+    path: ['from'],
+    message: 'from cannot be after to',
+  });
+
+export type SearchEventsQuery = z.infer<typeof searchEventsSchema>;

@@ -1,13 +1,16 @@
 import { Router } from 'express';
 import { authenticate } from '../../middleware/authenticate';
 import { requireAdmin } from '../../middleware/requireAdmin';
-import { validateBody } from '../../middleware/validate';
+import { validateBody, validateQuery } from '../../middleware/validate';
 import * as eventsController from './events.controller';
-import { createEventSchema } from './events.schemas';
+import { createEventSchema, searchEventsSchema } from './events.schemas';
 
 export const eventsRouter = Router();
 
 // Every events endpoint requires a logged-in user.
 eventsRouter.use(authenticate);
 
+eventsRouter.get('/', eventsController.listUpcoming);
+// Registered before any '/:id' route so "search" is never mistaken for an id.
+eventsRouter.get('/search', validateQuery(searchEventsSchema), eventsController.search);
 eventsRouter.post('/', requireAdmin, validateBody(createEventSchema), eventsController.create);
