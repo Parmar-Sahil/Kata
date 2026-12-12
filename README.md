@@ -250,24 +250,27 @@ The commit history shows this rhythm from the health check through auth, events,
 
 ## My AI Usage
 
-<!-- TODO(Sahil): review this section and add your own words before submitting. -->
+**Tool:** Aside, an AI browser agent running Anthropic's Claude. I used it as a pair programmer for the whole kata, from reading the brief to deploying.
 
-**Tools:** Aside (an AI browser agent running Anthropic's Claude), used for planning and for writing code in a pair-programming loop.
-
-**How I used it:**
-- Planning: read the assessment brief with the assistant and turned it into phases, a test list per feature and a list of design decisions (HTTP codes, money in paise, delete rules).
-- Building: the assistant wrote the tests and code in small red/green/refactor steps from my direction. I chose the stack (Node, TypeScript, MongoDB Atlas with Mongoose), set the commit rules, and checked each phase in the browser.
-- Every AI-assisted commit has a `Co-authored-by: Aside` trailer, so its share of the work is visible in the history.
+**How I worked with it** (17 prompts in total; [prompts/prompt-log.md](prompts/prompt-log.md) maps each one to its commits):
+- **Plan first.** Before any code I asked for a complete plan "with proper planning like how to commit and push, TDD of each step". That gave the phases, a test list per feature and the commit rules: a red commit, a green commit, a refactor when needed, Conventional Commit messages, and a push after each phase.
+- **My stack choices.** I asked to use MongoDB with Mongoose and gave the Atlas connection through a git-ignored `.env`, never in a commit. Because bookings need transactions, the tests run against an in-memory MongoDB replica set.
+- **Building.** The assistant wrote the tests and code in small steps; I steered with short prompts ("continue", "can we start?") and checked each phase in the browser. The backend took 36 commits and the frontend 19, almost all in red/green pairs.
+- **Deploying.** When I hit an error I asked it to slow down and work "accordingly and carefully". It checked the README against the commit history, tested the serverless entry locally against Atlas, and only then deployed to my own Vercel account.
+- **Polish, then audit.** I asked for a modern, animated UI, then asked it to "click each and every button and check all validation and security issues". That audit found real bugs, each fixed test first (16 commits).
+- Every commit the AI helped write has a `Co-authored-by: Aside` trailer, so its share of the work is visible in the history.
 
 **Things caught and changed during the build:**
 - Overselling was treated as a test-first requirement: the red test for booking included 8 parallel requests for 3 seats before any booking code existed, which ruled out a simple read-then-write design.
 - Event dates were first formatted by patching locale strings; this was refactored to build them from `Intl.DateTimeFormat` parts, which is safer across browsers.
 - Mongoose 9 deprecated `new: true` on `findOneAndUpdate`; this was switched to `returnDocument: 'after'`.
 - Registering with `"role": "ADMIN"` in the body had to be impossible; the schema strips unknown fields and a test covers it.
+- The audit found that one buyer could take every seat in a single booking, that "add seats" could push an event past its limit, that the admin edit form re-sent `seatsAvailable` and could overwrite seats booked while it was open, and that login had no rate limit. All four now have tests and fixes.
+- The first rate limiter also counted successful logins, which showed up in the live API's rate-limit headers after deploying; anyone signing in and out of the demo account ten times would have been locked out. Now only failed attempts count.
 
-**Reflection:** AI made boilerplate and test scaffolding much faster. The parts that still needed careful human checking were concurrency, HTTP semantics and what the business rules should be.
+**Reflection:** AI made the boilerplate, test scaffolding and repetitive UI work much faster. What still needed my attention was deciding what to build and checking the result: the business rules, concurrency, security limits, and clicking through the real app instead of trusting green tests alone. The audit showed why: the 198 tests that were already passing had still missed several of these bugs.
 
-The AI chat history is in the [prompts/](prompts/) folder.
+The full chat history (my prompts word for word, with the assistant's replies) is in the [prompts/](prompts/) folder.
 
 ## Future improvements
 
