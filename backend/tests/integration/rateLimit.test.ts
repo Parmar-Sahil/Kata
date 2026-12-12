@@ -31,6 +31,16 @@ describe('rate limiting', () => {
     expect(blocked.headers['retry-after']).toBeDefined();
   });
 
+  it('only counts failed logins, so signing in and out repeatedly never locks someone out', async () => {
+    const app = limitedApp();
+    const goodLogin = () => request(app).post('/api/auth/login').send({ email: user.email, password: 'password123' });
+
+    // The limit in limitedApp() is 3.
+    for (let attempt = 0; attempt < 5; attempt++) {
+      expect((await goodLogin()).status).toBe(200);
+    }
+  });
+
   it('counts login attempts per email, so other accounts are not locked out', async () => {
     const app = limitedApp();
     for (let attempt = 0; attempt < 3; attempt++) await badLogin(app, 'victim@example.com');
