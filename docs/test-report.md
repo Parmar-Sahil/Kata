@@ -1,11 +1,11 @@
 # Test report
 
-Generated on 12 Dec 2026, 12:48 IST from `npm run test:coverage` in each package (Windows 11, Node 26). CI runs the same suites on Ubuntu with Node 22 on every push.
+Generated on 12 Dec 2026, 13:58 IST from `npm run test:coverage` in each package (Windows 11, Node 26). CI runs the same suites on Ubuntu with Node 22 on every push.
 
 | Suite | Test files | Tests | Statements | Branches | Functions | Lines |
 |---|---|---|---|---|---|---|
-| Backend (Vitest + Supertest + in-memory MongoDB replica set) | 10 | 121 passed | 96.07% | 87.40% | 97.59% | 97.48% |
-| Frontend (Vitest + React Testing Library + jsdom) | 14 | 74 passed | 87.60% | 80.60% | 82.32% | 89.59% |
+| Backend (Vitest + Supertest + in-memory MongoDB replica set) | 12 | 136 passed | 96.73% | 86.79% | 97.87% | 97.71% |
+| Frontend (Vitest + React Testing Library + jsdom) | 18 | 100 passed | 90.47% | 84.79% | 87.89% | 92.42% |
 
 Notes:
 - The backend tests talk to a real `mongod` (started by `mongodb-memory-server` as a single-node replica set), so transactions and the atomic seat update run exactly as in production. Nothing is mocked below the HTTP layer.
@@ -16,157 +16,213 @@ Notes:
 ## Backend output
 
 ```text
-RUN  v5.1.2 <repo>/backend
+
+ RUN  v5.1.2 <repo>/backend
       Coverage enabled with v8
 
- ✓ tests/unit/bookings.rules.test.ts (14 tests) 734ms
- ✓ tests/integration/health.test.ts (1 test) 1371ms
- ✓ tests/integration/errors.test.ts (4 tests) 1644ms
- ✓ tests/integration/authMiddleware.test.ts (9 tests) 2246ms
+ ✓ tests/integration/health.test.ts (1 test) 1445ms
+ ✓ tests/integration/errors.test.ts (4 tests) 1765ms
+ ✓ tests/integration/authMiddleware.test.ts (9 tests) 2760ms
    ✓ authenticate (via GET /api/auth/me) (6)
-     ✓ returns the current user for a valid Bearer token 390ms
- ✓ tests/integration/events.test.ts (16 tests) 3333ms
-   ✓ POST /api/events (16)
-     ✓ lets an admin create an event and returns it with an id 527ms
- ✓ tests/integration/myBookings.test.ts (10 tests) 3715ms
+     ✓ returns the current user for a valid Bearer token 336ms
+ ✓ tests/integration/hardening.test.ts (10 tests) 3462ms
+   ✓ validation messages (1)
+     ✓ returns the first field problem as the error message, not a generic one 606ms
+   ✓ add seats limit (1)
+     ✓ refuses to push the total above the seat limit and leaves seats unchanged 438ms
+ ✓ tests/integration/myBookings.test.ts (10 tests) 3564ms
    ✓ GET /api/bookings/me (3)
-     ✓ returns only the logged-in user's bookings, newest first, with event details 856ms
+     ✓ returns only the logged-in user's bookings, newest first, with event details 705ms
    ✓ POST /api/bookings/:id/cancel (7)
-     ✓ lets the owner cancel: status becomes CANCELLED and seats are returned 317ms
- ✓ tests/integration/eventsQuery.test.ts (17 tests) 3854ms
+     ✓ cannot cancel the same booking twice, and seats are only returned once 317ms
+ ✓ tests/integration/events.test.ts (16 tests) 4178ms
+   ✓ POST /api/events (16)
+     ✓ lets an admin create an event and returns it with an id 745ms
+ ✓ tests/integration/bookTickets.test.ts (14 tests) 4541ms
+   ✓ POST /api/events/:id/book (14)
+     ✓ books tickets, reduces seats by that amount and stores the booking 642ms
+     ✓ keeps the price paid even if the admin changes the ticket price later 413ms
+     ✓ rejects zero tickets with 400 and leaves seats unchanged 302ms
+     ✓ never oversells when many users race for the last seats 489ms
+ ✓ tests/integration/eventsQuery.test.ts (17 tests) 4450ms
    ✓ GET /api/events (2)
      ✓ lists only upcoming events, soonest first 458ms
- ✓ tests/integration/bookTickets.test.ts (14 tests) 3933ms
-   ✓ POST /api/events/:id/book (14)
-     ✓ books tickets, reduces seats by that amount and stores the booking 576ms
-     ✓ never oversells when many users race for the last seats 545ms
- ✓ tests/integration/eventsAdmin.test.ts (23 tests) 4574ms
+   ✓ GET /api/events/search (15)
+     ✓ finds events by partial name, ignoring case 326ms
+     ✓ filters by an inclusive date range 332ms
+ ✓ tests/unit/bookings.rules.test.ts (14 tests) 236ms
+ ✓ tests/integration/eventsAdmin.test.ts (23 tests) 5191ms
    ✓ PUT /api/events/:id (9)
-     ✓ lets an admin update some fields and returns the updated event 556ms
- ✓ tests/integration/auth.test.ts (13 tests) 5829ms
+     ✓ lets an admin update some fields and returns the updated event 796ms
+     ✓ allows an event to keep its own code 362ms
+     ✓ rejects an invalid price with 400 394ms
+ ✓ tests/integration/auth.test.ts (13 tests) 6028ms
    ✓ POST /api/auth/register (9)
-     ✓ creates a user and returns 201 without exposing the password 679ms
-     ✓ stores the password as a bcrypt hash, never in plain text 950ms
-     ✓ rejects an email that is already registered with 409 609ms
-     ✓ treats emails case-insensitively when checking for duplicates 492ms
-     ✓ ignores a role in the request body, so nobody can self-register as admin 378ms
+     ✓ creates a user and returns 201 without exposing the password 778ms
+     ✓ stores the password as a bcrypt hash, never in plain text 601ms
+     ✓ rejects an email that is already registered with 409 394ms
+     ✓ treats emails case-insensitively when checking for duplicates 346ms
+     ✓ ignores a role in the request body, so nobody can self-register as admin 309ms
    ✓ POST /api/auth/login (4)
-     ✓ returns 200 with a JWT and the public user for valid credentials 748ms
-     ✓ accepts the email in any letter case 551ms
-     ✓ returns the same 401 for a wrong password and an unknown email (no account enumeration) 646ms
+     ✓ returns 200 with a JWT and the public user for valid credentials 673ms
+     ✓ accepts the email in any letter case 717ms
+     ✓ returns the same 401 for a wrong password and an unknown email (no account enumeration) 822ms
+ ✓ tests/integration/rateLimit.test.ts (5 tests) 6491ms
+   ✓ rate limiting (5)
+     ✓ blocks repeated login attempts for the same email with 429 1363ms
+     ✓ counts login attempts per email, so other accounts are not locked out 1184ms
+     ✓ limits account sign-ups 703ms
+     ✓ does not limit anything when the limits are switched off (the test default) 1600ms
 
- Test Files  10 passed (10)
-      Tests  121 passed (121)
-   Start at  12:44:24
-   Duration  14.12s (tests 37%, import 35%, setup 24%, transform 2%, worker 1%)
+ Test Files  12 passed (12)
+      Tests  136 passed (136)
+   Start at  13:57:07
+   Duration  15.30s (tests 42%, import 28%, setup 26%, transform 3%, worker 1%)
 
  % Coverage report from v8
 -------------------|---------|----------|---------|---------|-------------------
 File               | % Stmts | % Branch | % Funcs | % Lines | Uncovered Line #s 
 -------------------|---------|----------|---------|---------|-------------------
-All files          |   96.07 |     87.4 |   97.59 |   97.48 |                   
+All files          |   96.73 |    86.79 |   97.87 |   97.71 |                   
  src               |     100 |      100 |     100 |     100 |                   
   app.ts           |     100 |      100 |     100 |     100 |                   
- src/config        |     100 |      100 |     100 |     100 |                   
-  env.ts           |     100 |      100 |     100 |     100 |                   
- src/middleware    |      98 |     92.3 |     100 |   97.95 |                   
+ src/config        |     100 |       50 |     100 |     100 |                   
+  env.ts           |     100 |       50 |     100 |     100 | 16                
+ src/middleware    |   98.48 |    86.04 |     100 |   98.41 |                   
   authenticate.ts  |     100 |      100 |     100 |     100 |                   
-  errorHandler.ts  |     100 |      100 |     100 |     100 |                   
+  errorHandler.ts  |     100 |    93.75 |     100 |     100 | 21                
+  rateLimit.ts     |     100 |    71.42 |     100 |     100 | 20,52             
   requireAdmin.ts  |   83.33 |       75 |     100 |   83.33 | 7                 
-  validate.ts      |     100 |     87.5 |     100 |     100 | 23                
- src/modules/auth  |   88.09 |       75 |     100 |   94.87 |                   
+  validate.ts      |     100 |       80 |     100 |     100 | 19-28             
+ src/modules/auth  |   91.11 |    81.25 |     100 |   95.23 |                   
   ...controller.ts |     100 |      100 |     100 |     100 |                   
   auth.routes.ts   |     100 |      100 |     100 |     100 |                   
   auth.schemas.ts  |     100 |      100 |     100 |     100 |                   
   auth.service.ts  |      85 |       80 |     100 |   89.47 | 49-50             
-  token.ts         |   77.77 |    66.66 |     100 |     100 | 21-22             
- ...dules/bookings |   97.46 |       85 |   95.83 |   98.48 |                   
+  token.ts         |      90 |    83.33 |     100 |     100 | 27                
+ ...dules/bookings |    97.5 |       85 |   95.83 |    98.5 |                   
   booking.model.ts |      75 |      100 |       0 |      75 | 14                
   ...controller.ts |     100 |      100 |     100 |     100 |                   
   ...ngs.routes.ts |     100 |      100 |     100 |     100 |                   
   ...ings.rules.ts |     100 |      100 |     100 |     100 |                   
   ...gs.schemas.ts |     100 |      100 |     100 |     100 |                   
   ...gs.service.ts |   97.91 |    78.57 |     100 |     100 | ...93,146,184,196 
- ...modules/events |      97 |    95.12 |     100 |    97.8 |                   
+ ...modules/events |   97.11 |    95.34 |     100 |   97.87 |                   
   event.model.ts   |     100 |      100 |     100 |     100 |                   
   ...controller.ts |     100 |      100 |     100 |     100 |                   
   events.routes.ts |     100 |      100 |     100 |     100 |                   
   ...ts.schemas.ts |     100 |      100 |     100 |     100 |                   
-  ...ts.service.ts |   94.44 |    94.28 |     100 |   95.55 | 54-55             
+  ...ts.service.ts |   94.73 |    94.59 |     100 |   95.74 | 55-56             
  src/modules/users |     100 |      100 |     100 |     100 |                   
   user.model.ts    |     100 |      100 |     100 |     100 |                   
- src/shared        |   94.11 |       75 |    90.9 |   93.75 |                   
+ src/shared        |   94.73 |    78.57 |   91.66 |   94.44 |                   
   errors.ts        |     100 |      100 |     100 |     100 |                   
   money.ts         |     100 |      100 |     100 |     100 |                   
-  mongo.ts         |      75 |       40 |      50 |   66.66 | 8                 
+  mongo.ts         |   83.33 |    57.14 |   66.66 |      80 | 7                 
 -------------------|---------|----------|---------|---------|-------------------
 ```
 
 ## Frontend output
 
 ```text
-RUN  v5.1.2 <repo>/frontend
+
+ RUN  v5.1.2 <repo>/frontend
       Coverage enabled with v8
 
- ✓ src/context/AuthContext.test.tsx (5 tests) 251ms
- ✓ src/components/RouteGuards.test.tsx (6 tests) 623ms
- ✓ src/components/EventCard.test.tsx (5 tests) 1170ms
-   ✓ EventCard (5)
-     ✓ shows the key event details 654ms
- ✓ src/components/Navbar.test.tsx (3 tests) 1311ms
-   ✓ Navbar (3)
-     ✓ shows the user name and the regular links 643ms
-     ✓ logs out and returns to the login page 432ms
- ✓ src/App.test.tsx (5 tests) 1225ms
+ ✓ src/components/SearchFilters.test.tsx (4 tests) 3195ms
+   ✓ SearchFilters validation (4)
+     ✓ flags a max price below the min price next to the field and does not search 1564ms
+     ✓ clears the message once the range is fixed and then searches 1299ms
+ ✓ src/components/Modal.test.tsx (3 tests) 3187ms
+   ✓ Modal focus handling (3)
+     ✓ moves focus into the dialog when it opens 1343ms
+     ✓ keeps Tab and Shift+Tab inside the dialog 1114ms
+     ✓ returns focus to the button that opened it when it closes 713ms
+ ✓ src/App.test.tsx (5 tests) 3164ms
    ✓ App routing (5)
-     ✓ sends visitors to the login page 556ms
-     ✓ restores a saved session and shows the dashboard 381ms
- ✓ src/components/BookDialog.test.tsx (7 tests) 2236ms
+     ✓ sends visitors to the login page 1917ms
+     ✓ restores a saved session and shows the dashboard 501ms
+     ✓ sends logged-in users away from the login page 565ms
+ ✓ src/components/AddSeatsDialog.test.tsx (3 tests) 3835ms
+   ✓ AddSeatsDialog (3)
+     ✓ formats the count on the button and uses the singular for one seat 2658ms
+     ✓ clears an old error as soon as the value is edited 517ms
+     ✓ refuses a number that would take the event past the seat limit 651ms
+ ✓ src/components/BookDialog.test.tsx (12 tests) 6066ms
    ✓ BookDialog (7)
-     ✓ starts at 1 ticket and shows the total 513ms
-     ✓ updates the total as the ticket count changes 441ms
-     ✓ books the chosen number of tickets and reports the booking 497ms
- ✓ src/pages/MyBookingsPage.test.tsx (5 tests) 2333ms
-   ✓ MyBookingsPage (5)
-     ✓ lists the user's bookings with tickets, total and status 681ms
-     ✓ only offers Cancel on bookings that can still be cancelled 330ms
-     ✓ cancels after confirmation and shows the booking as cancelled 748ms
-     ✓ keeps the booking and shows why if cancelling fails 502ms
- ✓ src/pages/DashboardPage.test.tsx (5 tests) 3864ms
-   ✓ DashboardPage (5)
-     ✓ lists upcoming events 1202ms
-     ✓ searches with the chosen filters 1667ms
-     ✓ shows a friendly empty state when nothing matches 492ms
-     ✓ books tickets and updates the seats shown on the card 425ms
- ✓ src/pages/RegisterPage.test.tsx (3 tests) 4526ms
-   ✓ RegisterPage (3)
-     ✓ requires a password of at least 8 characters 2597ms
-     ✓ creates the account, which logs the user in, then goes to the dashboard 1080ms
-     ✓ shows a server error next to the field it belongs to 838ms
- ✓ src/pages/LoginPage.test.tsx (5 tests) 4706ms
+     ✓ starts at 1 ticket and shows the total 1946ms
+     ✓ updates the total as the ticket count changes 473ms
+     ✓ does not allow more tickets than seats available 496ms
+     ✓ does not allow fewer than 1 ticket 406ms
+     ✓ shows the server error if the booking is rejected 648ms
+     ✓ closes on Cancel 352ms
+   ✓ BookDialog ticket input (4)
+     ✓ lets the user clear the box and type a new number 337ms
+     ✓ caps a booking at 10 tickets even when more seats are left 535ms
+ ✓ src/pages/MyBookingsPage.test.tsx (8 tests) 6307ms
+   ✓ MyBookingsPage (6)
+     ✓ lists the user's bookings with tickets, total and status 1594ms
+     ✓ only offers Cancel on bookings that can still be cancelled 749ms
+     ✓ cancels after confirmation and shows the booking as cancelled 1315ms
+     ✓ keeps the booking and shows why if cancelling fails 802ms
+     ✓ filters bookings with Upcoming, Past and Cancelled tabs that show counts 1358ms
+   ✓ MyBookingsPage tabs keyboard support (2)
+     ✓ moves between tabs with the arrow keys and keeps only the selected tab in the Tab order 329ms
+ ✓ src/components/EventFormDialog.test.tsx (4 tests) 7229ms
+   ✓ EventFormDialog (4)
+     ✓ sends only the fields that changed, so seats booked meanwhile are not overwritten 3496ms
+     ✓ does not call the API when nothing changed 389ms
+     ✓ lets an admin fix the name of a started event without touching its date 594ms
+     ✓ checks text lengths and number limits before sending 2740ms
+ ✓ src/pages/LoginPage.test.tsx (5 tests) 8640ms
    ✓ LoginPage (5)
-     ✓ shows field errors and does not call the API when the form is empty 1376ms
-     ✓ rejects an invalid email address before submitting 1225ms
-     ✓ logs in with the entered credentials and goes to the dashboard 787ms
-     ✓ returns to the page the user originally asked for 675ms
-     ✓ shows the server error when the credentials are wrong 635ms
- ✓ src/api/client.test.ts (7 tests) 52ms
- ✓ src/utils/format.test.ts (4 tests) 26ms
- ✓ src/utils/eventStatus.test.ts (6 tests) 14ms
- ✓ src/pages/AdminEventsPage.test.tsx (8 tests) 6010ms
+     ✓ shows field errors and does not call the API when the form is empty 2327ms
+     ✓ rejects an invalid email address before submitting 2122ms
+     ✓ logs in with the entered credentials and goes to the dashboard 1583ms
+     ✓ returns to the page the user originally asked for 1490ms
+     ✓ shows the server error when the credentials are wrong 1109ms
+ ✓ src/pages/DashboardPage.test.tsx (7 tests) 8951ms
+   ✓ DashboardPage (7)
+     ✓ lists upcoming events 2282ms
+     ✓ searches with the chosen filters 2925ms
+     ✓ shows a friendly empty state when nothing matches 1169ms
+     ✓ books tickets and updates the seats shown on the card 1305ms
+     ✓ filters by category with one tap on a chip, and "All" resets it 882ms
+ ✓ src/pages/RegisterPage.test.tsx (5 tests) 11340ms
+   ✓ RegisterPage (3)
+     ✓ requires a password of at least 8 characters 4889ms
+     ✓ creates the account, which logs the user in, then goes to the dashboard 2291ms
+     ✓ shows a server error next to the field it belongs to 1526ms
+   ✓ RegisterPage limits (2)
+     ✓ rejects passwords longer than 72 characters with a clear message 1346ms
+     ✓ rejects names longer than 100 characters 1276ms
+ ✓ src/api/client.test.ts (7 tests) 55ms
+ ✓ src/pages/AdminEventsPage.test.tsx (8 tests) 13662ms
    ✓ AdminEventsPage (8)
-     ✓ lists events with their code, seats and price 695ms
-     ✓ validates the new-event form before calling the API 990ms
-     ✓ creates an event and adds it to the table 2324ms
-     ✓ shows a duplicate event code error on the code field 1046ms
-     ✓ edits an event using a form pre-filled with its details 426ms
+     ✓ lists events with their code, seats and price 1308ms
+     ✓ validates the new-event form before calling the API 2383ms
+     ✓ creates an event and adds it to the table 5369ms
+     ✓ shows a duplicate event code error on the code field 2525ms
+     ✓ edits an event using a form pre-filled with its details 849ms
+     ✓ explains when an event cannot be deleted because it has bookings 400ms
+     ✓ adds seats to an event 540ms
+ ✓ src/utils/format.test.ts (4 tests) 45ms
+ ✓ src/context/AuthContext.test.tsx (5 tests) 275ms
+ ✓ src/utils/eventStatus.test.ts (6 tests) 27ms
+ ✓ src/components/RouteGuards.test.tsx (6 tests) 397ms
+ ✓ src/components/EventCard.test.tsx (5 tests) 699ms
+   ✓ EventCard (5)
+     ✓ shows the key event details 411ms
+ ✓ src/components/Navbar.test.tsx (3 tests) 792ms
+   ✓ Navbar (3)
+     ✓ shows the user name and the regular links 478ms
 
- Test Files  14 passed (14)
-      Tests  74 passed (74)
-   Start at  12:45:53
-   Duration  16.68s (environment 52%, tests 20%, setup 13%, import 12%, worker 2%, transform 1%)
+ Test Files  18 passed (18)
+      Tests  100 passed (100)
+   Start at  13:57:26
+   Duration  35.11s (environment 38%, tests 24%, setup 20%, import 16%, worker 1%, transform 1%)
 
-Environment  jsdom was created 14 times · 72.75s total, 52% of tracked time
+Environment  jsdom was created 18 times · 119.76s total, 38% of tracked time
              create it once per worker with pool: 'vmThreads' (keeps per-file isolation) or isolate: false (shares it across files)
              learn more: https://vitest.dev/guide/improving-performance#test-environments
 
@@ -174,40 +230,44 @@ Environment  jsdom was created 14 times · 72.75s total, 52% of tracked time
 -------------------|---------|----------|---------|---------|-------------------
 File               | % Stmts | % Branch | % Funcs | % Lines | Uncovered Line #s 
 -------------------|---------|----------|---------|---------|-------------------
-All files          |    87.6 |     80.6 |   82.32 |   89.59 |                   
+All files          |   90.47 |    84.79 |   87.89 |   92.42 |                   
  src               |     100 |      100 |     100 |     100 |                   
   App.tsx          |     100 |      100 |     100 |     100 |                   
  src/api           |   56.89 |       60 |   31.81 |      58 |                   
   client.ts        |   96.66 |       90 |    87.5 |     100 | 71-72             
   endpoints.ts     |   11.11 |        0 |       0 |    12.5 | 6-29,33-44,48-50  
   types.ts         |     100 |      100 |     100 |     100 |                   
- src/components    |   89.11 |    85.71 |    87.3 |    90.9 |                   
-  ...atsDialog.tsx |   82.35 |    63.63 |     100 |   82.35 | 24-25,32          
+ src/components    |   92.48 |    90.39 |   93.25 |   95.31 |                   
+  ...atsDialog.tsx |      96 |    89.47 |     100 |   95.65 | 44                
   AppLayout.tsx    |     100 |      100 |     100 |     100 |                   
   AuthLayout.tsx   |     100 |      100 |     100 |     100 |                   
-  BookDialog.tsx   |      80 |     62.5 |      50 |   88.23 | 59-70             
+  BookDialog.tsx   |      96 |    94.44 |   88.88 |   95.65 | 73                
+  ...goryChips.tsx |     100 |      100 |     100 |     100 |                   
   ...irmDialog.tsx |     100 |      100 |     100 |     100 |                   
-  EventCard.tsx    |     100 |    91.66 |     100 |     100 | 47                
-  ...ormDialog.tsx |   92.68 |       80 |     100 |   91.89 | 108-111           
-  Modal.tsx        |   88.88 |       50 |     100 |     100 | 16                
+  EventCard.tsx    |     100 |    93.75 |     100 |     100 | 57                
+  ...dSkeleton.tsx |     100 |      100 |     100 |     100 |                   
+  ...ormDialog.tsx |   86.76 |    81.52 |     100 |   94.73 | 150-153           
+  Modal.tsx        |   97.67 |     86.2 |     100 |     100 | 34,50-54          
   Navbar.tsx       |     100 |      100 |     100 |     100 |                   
   RouteGuards.tsx  |   93.75 |       90 |     100 |     100 | 23                
-  ...chFilters.tsx |      75 |      100 |   71.42 |   69.23 | 63,93-121         
+  ...chFilters.tsx |    85.1 |    98.14 |      75 |   84.61 | 95-115,145-176    
   ui.tsx           |     100 |      100 |     100 |     100 |                   
- src/context       |   90.16 |     64.7 |   86.36 |     100 |                   
+ src/context       |   95.08 |     64.7 |     100 |     100 |                   
   AuthContext.tsx  |   95.12 |       70 |     100 |     100 | 36-80             
-  ToastContext.tsx |      80 |    57.14 |   66.66 |     100 | 43-57             
- src/pages         |   92.57 |    78.94 |   89.83 |   93.08 |                   
-  ...ventsPage.tsx |   94.23 |    80.76 |   91.66 |   93.47 | 35,78-79          
-  ...boardPage.tsx |   87.87 |    84.61 |   72.72 |   87.87 | 61-62,83,116      
+  ToastContext.tsx |      95 |    57.14 |     100 |     100 | 50-65             
+ src/pages         |   93.33 |    79.35 |   91.66 |   94.21 |                   
+  ...ventsPage.tsx |   94.33 |    80.76 |      92 |   93.61 | 37,80-81          
+  ...boardPage.tsx |   89.18 |    85.71 |   76.92 |   89.18 | 71-72,90,133      
   LoginPage.tsx    |     100 |       90 |     100 |     100 | 38                
-  ...kingsPage.tsx |   93.54 |    76.31 |    90.9 |   96.42 | 37                
+  ...kingsPage.tsx |   95.08 |    77.33 |   95.23 |   98.14 | 76                
   NotFoundPage.tsx |     100 |      100 |     100 |     100 |                   
-  RegisterPage.tsx |   88.23 |    64.28 |     100 |   89.28 | 52-55             
- src/utils         |     100 |    94.44 |     100 |     100 |                   
+  RegisterPage.tsx |   88.23 |    68.75 |     100 |   89.28 | 54-57             
+ src/utils         |     100 |    96.15 |     100 |     100 |                   
   categories.ts    |     100 |      100 |     100 |     100 |                   
   eventStatus.ts   |     100 |      100 |     100 |     100 |                   
-  format.ts        |     100 |    83.33 |     100 |     100 | 33                
+  format.ts        |     100 |     87.5 |     100 |     100 | 33                
+  limits.ts        |     100 |      100 |     100 |     100 |                   
+  motion.ts        |     100 |      100 |     100 |     100 |                   
   validation.ts    |     100 |      100 |     100 |     100 |                   
 -------------------|---------|----------|---------|---------|-------------------
 ```

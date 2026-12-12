@@ -20,10 +20,12 @@ A full-stack event ticket booking app built test-first (TDD) for the Incubyte So
 - Register, log in and stay logged in (JWT). Every event page needs a login.
 - Dashboard of upcoming events, soonest first, with clear "Only 5 left" and "Sold out" states.
 - One-tap category chips, plus search by name, venue, category, date range and price range.
-- Book 1 or more tickets. Seats never oversell, even when many users book at the same moment.
+- Book 1 to 10 tickets per booking. Seats never oversell, even when many users book at the same moment.
 - My bookings: ticket-style cards, newest first, with All / Upcoming / Past / Cancelled tabs. Cancelling gives the seats back.
 - Admin: create, edit (partial update) and delete events, and add seats. Events with confirmed bookings can't be deleted.
 - Responsive UI: top navbar on desktop, bottom tab bar on phones.
+- Keyboard and screen-reader friendly: dialogs keep focus inside and hand it back on close, booking tabs follow the arrow-key tabs pattern, and form errors are linked to their fields.
+- Forms explain problems inline before calling the API (price and date ranges, text lengths, ticket and seat limits).
 - Animated, but calm: spring dialogs, sliding toasts, a gliding nav pill, staggered cards and skeleton loaders. Motion is turned down automatically when the OS asks for reduced motion.
 
 ## Tech stack
@@ -132,12 +134,14 @@ Every error has the same shape:
 
 | Status | Codes |
 |---|---|
-| 400 | `VALIDATION_ERROR`, `INVALID_JSON` |
+| 400 | `VALIDATION_ERROR` (message is the first field problem, `details` lists all of them), `INVALID_JSON`, `BAD_REQUEST` |
 | 401 | `UNAUTHORIZED`, `INVALID_TOKEN`, `INVALID_CREDENTIALS` |
 | 403 | `FORBIDDEN` (not admin), `NOT_BOOKING_OWNER` |
 | 404 | `EVENT_NOT_FOUND`, `BOOKING_NOT_FOUND`, `ROUTE_NOT_FOUND` |
-| 409 | `EMAIL_TAKEN`, `DUPLICATE_EVENT_CODE`, `SOLD_OUT`, `NOT_ENOUGH_SEATS`, `EVENT_ALREADY_STARTED`, `ALREADY_CANCELLED`, `EVENT_HAS_BOOKINGS` |
+| 409 | `EMAIL_TAKEN`, `DUPLICATE_EVENT_CODE`, `SOLD_OUT`, `NOT_ENOUGH_SEATS`, `EVENT_ALREADY_STARTED`, `ALREADY_CANCELLED`, `EVENT_HAS_BOOKINGS`, `SEAT_LIMIT_REACHED` |
 | 413 | `PAYLOAD_TOO_LARGE` |
+| 415 | `UNSUPPORTED_MEDIA_TYPE` (unknown body encoding or charset) |
+| 429 | `TOO_MANY_REQUESTS` (rate limit hit; `Retry-After` says when to try again) |
 | 500 | `INTERNAL_ERROR` (details are logged, never sent to the client) |
 
 ## Business rules and how they are enforced
@@ -145,7 +149,10 @@ Every error has the same shape:
 - **No overselling.** A booking is one conditional update: decrease `seatsAvailable` by `n` only if `seatsAvailable >= n` and the event hasn't started, inside a MongoDB transaction that also creates the booking. If the update matches nothing, the service works out why (sold out, not enough seats, started) and returns 409. A test fires 8 parallel requests at an event with 3 seats and checks that exactly 3 succeed and seats end at 0.
 - **Price snapshot.** Each booking stores the unit price and total at booking time, so later price edits never change what someone paid.
 - **Cancelling.** Only the owner can cancel (403 otherwise), only once (409), and only before the event starts (409). The status change and the seat refund happen in one transaction.
-- **Deleting events.** Rejected with 409 while confirmed bookings exist, so booking history is never lost silently.
+- **Deleting events.** Rejected with 409 while confirmed bookings exist, so booking history is never lost silently. The check and the delete run in one transaction, so a booking made at the same moment can't be orphaned.
+- **Ticket cap.** At most 10 tickets per booking, so one buyer can't take a whole event in one request.
+- **Seat cap.** An event holds at most 1,000,000 seats. Add seats is a conditional `$inc` that refuses (409 `SEAT_LIMIT_REACHED`) to go past it.
+- **No lost seat updates.** The admin edit form sends only the fields that changed, and the API writes only the fields it receives, so editing a name can't overwrite seats that were booked while the form was open.
 - **Pure rules.** `bookings.rules.ts` holds the booking and cancel decisions as pure functions that take `now` as an argument, so time-based rules are tested without fake timers.
 
 ## Assumptions and design decisions
@@ -159,7 +166,10 @@ Every error has the same shape:
 7. **Roles are not trusted from the token.** `authenticate` reloads the user from the database on every request, so a deleted or demoted user loses access straight away.
 8. **Login doesn't reveal whether an email exists:** unknown emails still run a bcrypt compare and get the same 401.
 9. **JWT lives in localStorage** for simplicity. An httpOnly cookie with refresh tokens is listed under future improvements.
-10. **Times** are stored in UTC and shown in the browser's local time zone.
+10. **Times** are stored in UTC and shown in the browser's local time zone. The API only accepts full ISO 8601 date-times (for example `2030-05-01T18:30:00Z`), so values like `"2030"` or a bare number are rejected.
+11. **Rate limits** (express-rate-limit, in memory per instance): login 10 per 15 minutes per IP and email, sign-up 20 per hour per IP, booking 30 per minute per IP. All are configurable with `RATE_LIMIT_*` env vars (0 turns one off) and are off in the test config. `TRUST_PROXY` (1 on Vercel) makes the limiter see the real client IP.
+12. **Passwords** are 8 to 72 characters, because bcrypt ignores everything after 72 bytes. JWTs are signed and verified with HS256 only, and their subject must be a valid user id.
+13. **Register reveals taken emails** (409 `EMAIL_TAKEN`). This is a deliberate trade-off for a clear sign-up form; the rate limit slows down anyone trying to list accounts.
 
 ## Local setup
 
@@ -223,8 +233,8 @@ Both apps run on Vercel, with MongoDB Atlas as the database.
 
 | Suite | Tests | Statements | Branches | Functions | Lines |
 |---|---|---|---|---|---|
-| Backend | 121 passed (10 files) | 96.07% | 87.40% | 97.59% | 97.48% |
-| Frontend | 74 passed (14 files) | 87.60% | 80.60% | 82.32% | 89.59% |
+| Backend | 136 passed (12 files) | 96.73% | 86.79% | 97.87% | 97.71% |
+| Frontend | 100 passed (18 files) | 90.47% | 84.79% | 87.89% | 92.42% |
 
 The booking rules module has 100% coverage. Full terminal output: [docs/test-report.md](docs/test-report.md).
 
@@ -263,7 +273,7 @@ The AI chat history is in the [prompts/](prompts/) folder.
 
 - httpOnly cookie sessions with refresh tokens
 - Pagination for events and bookings
-- Rate limiting on login and booking
+- A shared rate-limit store (Redis) so limits hold across serverless instances
 - Email confirmations
 - Seat maps and seat selection
 - Idempotency keys so a retried booking request can't book twice
