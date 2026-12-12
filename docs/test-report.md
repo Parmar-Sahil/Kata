@@ -1,11 +1,11 @@
 # Test report
 
-Generated on 12 Dec 2026, 13:58 IST from `npm run test:coverage` in each package (Windows 11, Node 26). CI runs the same suites on Ubuntu with Node 22 on every push.
+Generated on 12 Dec 2026 (frontend re-run 14:47 IST) from `npm run test:coverage` in each package (Windows 11, Node 26). CI runs the same suites on Ubuntu with Node 22 on every push.
 
 | Suite | Test files | Tests | Statements | Branches | Functions | Lines |
 |---|---|---|---|---|---|---|
 | Backend (Vitest + Supertest + in-memory MongoDB replica set) | 12 | 137 passed | 96.73% | 86.87% | 97.87% | 97.71% |
-| Frontend (Vitest + React Testing Library + jsdom) | 18 | 100 passed | 90.47% | 84.79% | 87.89% | 92.42% |
+| Frontend (Vitest + React Testing Library + jsdom) | 20 | 125 passed | 89.31% | 84.54% | 88.69% | 91.24% |
 
 Notes:
 - The backend tests talk to a real `mongod` (started by `mongodb-memory-server` as a single-node replica set), so transactions and the atomic seat update run exactly as in production. Nothing is mocked below the HTTP layer.
@@ -161,100 +161,123 @@ All files          |   96.73 |    86.87 |   97.87 |   97.71 |
  RUN  v5.1.2 <repo>/frontend
       Coverage enabled with v8
 
- ✓ src/components/SearchFilters.test.tsx (4 tests) 3195ms
-   ✓ SearchFilters validation (4)
-     ✓ flags a max price below the min price next to the field and does not search 1564ms
-     ✓ clears the message once the range is fixed and then searches 1299ms
- ✓ src/components/Modal.test.tsx (3 tests) 3187ms
-   ✓ Modal focus handling (3)
-     ✓ moves focus into the dialog when it opens 1343ms
-     ✓ keeps Tab and Shift+Tab inside the dialog 1114ms
-     ✓ returns focus to the button that opened it when it closes 713ms
- ✓ src/App.test.tsx (5 tests) 3164ms
+ ✓ src/App.test.tsx (5 tests) 1863ms
    ✓ App routing (5)
-     ✓ sends visitors to the login page 1917ms
-     ✓ restores a saved session and shows the dashboard 501ms
-     ✓ sends logged-in users away from the login page 565ms
- ✓ src/components/AddSeatsDialog.test.tsx (3 tests) 3835ms
+     ✓ sends visitors to the login page 763ms
+     ✓ restores a saved session and shows the dashboard 521ms
+     ✓ sends logged-in users away from the login page 473ms
+ ✓ src/components/AddSeatsDialog.test.tsx (3 tests) 3405ms
    ✓ AddSeatsDialog (3)
-     ✓ formats the count on the button and uses the singular for one seat 2658ms
-     ✓ clears an old error as soon as the value is edited 517ms
-     ✓ refuses a number that would take the event past the seat limit 651ms
- ✓ src/components/BookDialog.test.tsx (12 tests) 6066ms
+     ✓ formats the count on the button and uses the singular for one seat 1952ms
+     ✓ clears an old error as soon as the value is edited 667ms
+     ✓ refuses a number that would take the event past the seat limit 776ms
+ ✓ src/components/DatePicker.test.tsx (7 tests) 4686ms
+   ✓ DatePicker (7)
+     ✓ shows the chosen date, or a placeholder when empty 393ms
+     ✓ opens a calendar on the chosen month and picks a day 1032ms
+     ✓ disables days before the minimum and months entirely before it 654ms
+     ✓ moves between months 1237ms
+     ✓ clears the date 430ms
+     ✓ supports the keyboard: focus starts on the chosen day, arrows move, Enter picks, Escape closes 815ms
+ ✓ src/components/BookDialog.test.tsx (15 tests) 4887ms
    ✓ BookDialog (7)
-     ✓ starts at 1 ticket and shows the total 1946ms
-     ✓ updates the total as the ticket count changes 473ms
-     ✓ does not allow more tickets than seats available 496ms
-     ✓ does not allow fewer than 1 ticket 406ms
-     ✓ shows the server error if the booking is rejected 648ms
-     ✓ closes on Cancel 352ms
+     ✓ starts at 1 ticket and shows the total 663ms
+     ✓ updates the total as the ticket count changes 389ms
+     ✓ does not allow more tickets than seats available 460ms
+     ✓ books the chosen number of tickets and reports the booking 619ms
+     ✓ closes on Cancel 374ms
    ✓ BookDialog ticket input (4)
-     ✓ lets the user clear the box and type a new number 337ms
-     ✓ caps a booking at 10 tickets even when more seats are left 535ms
- ✓ src/pages/MyBookingsPage.test.tsx (8 tests) 6307ms
+     ✓ caps a booking at 10 tickets even when more seats are left 545ms
+   ✓ BookDialog limit while typing (3)
+     ✓ clears the message once the number is back in range 364ms
+ ✓ src/components/SearchFilters.test.tsx (10 tests) 5401ms
+   ✓ SearchFilters validation (4)
+     ✓ flags a max price below the min price next to the field and does not search 819ms
+     ✓ flags a negative price 312ms
+     ✓ clears the message once the range is fixed and then searches 883ms
+   ✓ SearchFilters past dates (3)
+     ✓ does not offer days before today in the date pickers 1005ms
+   ✓ SearchFilters automatic search (3)
+     ✓ searches once, on its own, after typing stops 689ms
+     ✓ searches straight away when a category is picked 326ms
+     ✓ does not search an impossible range on its own, and says why 780ms
+ ✓ src/pages/MyBookingsPage.test.tsx (8 tests) 5014ms
    ✓ MyBookingsPage (6)
-     ✓ lists the user's bookings with tickets, total and status 1594ms
-     ✓ only offers Cancel on bookings that can still be cancelled 749ms
-     ✓ cancels after confirmation and shows the booking as cancelled 1315ms
-     ✓ keeps the booking and shows why if cancelling fails 802ms
-     ✓ filters bookings with Upcoming, Past and Cancelled tabs that show counts 1358ms
+     ✓ lists the user's bookings with tickets, total and status 972ms
+     ✓ only offers Cancel on bookings that can still be cancelled 423ms
+     ✓ cancels after confirmation and shows the booking as cancelled 1141ms
+     ✓ keeps the booking and shows why if cancelling fails 853ms
+     ✓ filters bookings with Upcoming, Past and Cancelled tabs that show counts 1029ms
    ✓ MyBookingsPage tabs keyboard support (2)
-     ✓ moves between tabs with the arrow keys and keeps only the selected tab in the Tab order 329ms
- ✓ src/components/EventFormDialog.test.tsx (4 tests) 7229ms
+     ✓ moves between tabs with the arrow keys and keeps only the selected tab in the Tab order 406ms
+ ✓ src/components/EventFormDialog.test.tsx (6 tests) 7078ms
    ✓ EventFormDialog (4)
-     ✓ sends only the fields that changed, so seats booked meanwhile are not overwritten 3496ms
-     ✓ does not call the API when nothing changed 389ms
-     ✓ lets an admin fix the name of a started event without touching its date 594ms
-     ✓ checks text lengths and number limits before sending 2740ms
- ✓ src/pages/LoginPage.test.tsx (5 tests) 8640ms
+     ✓ sends only the fields that changed, so seats booked meanwhile are not overwritten 2317ms
+     ✓ does not call the API when nothing changed 368ms
+     ✓ lets an admin fix the name of a started event without touching its date 640ms
+     ✓ checks text lengths and number limits before sending 2338ms
+   ✓ EventFormDialog date and time (2)
+     ✓ asks for a time once a date is picked 1004ms
+     ✓ offers times every 30 minutes and keeps an existing odd time 397ms
+ ✓ src/pages/LoginPage.test.tsx (5 tests) 7220ms
    ✓ LoginPage (5)
-     ✓ shows field errors and does not call the API when the form is empty 2327ms
-     ✓ rejects an invalid email address before submitting 2122ms
-     ✓ logs in with the entered credentials and goes to the dashboard 1583ms
-     ✓ returns to the page the user originally asked for 1490ms
-     ✓ shows the server error when the credentials are wrong 1109ms
- ✓ src/pages/DashboardPage.test.tsx (7 tests) 8951ms
-   ✓ DashboardPage (7)
-     ✓ lists upcoming events 2282ms
-     ✓ searches with the chosen filters 2925ms
-     ✓ shows a friendly empty state when nothing matches 1169ms
-     ✓ books tickets and updates the seats shown on the card 1305ms
-     ✓ filters by category with one tap on a chip, and "All" resets it 882ms
- ✓ src/pages/RegisterPage.test.tsx (5 tests) 11340ms
+     ✓ shows field errors and does not call the API when the form is empty 1047ms
+     ✓ rejects an invalid email address before submitting 1794ms
+     ✓ logs in with the entered credentials and goes to the dashboard 1364ms
+     ✓ returns to the page the user originally asked for 1390ms
+     ✓ shows the server error when the credentials are wrong 1611ms
+ ✓ src/pages/RegisterPage.test.tsx (5 tests) 10205ms
    ✓ RegisterPage (3)
-     ✓ requires a password of at least 8 characters 4889ms
-     ✓ creates the account, which logs the user in, then goes to the dashboard 2291ms
-     ✓ shows a server error next to the field it belongs to 1526ms
+     ✓ requires a password of at least 8 characters 2956ms
+     ✓ creates the account, which logs the user in, then goes to the dashboard 2124ms
+     ✓ shows a server error next to the field it belongs to 2092ms
    ✓ RegisterPage limits (2)
-     ✓ rejects passwords longer than 72 characters with a clear message 1346ms
-     ✓ rejects names longer than 100 characters 1276ms
- ✓ src/api/client.test.ts (7 tests) 55ms
- ✓ src/pages/AdminEventsPage.test.tsx (8 tests) 13662ms
+     ✓ rejects passwords longer than 72 characters with a clear message 1315ms
+     ✓ rejects names longer than 100 characters 1709ms
+ ✓ src/pages/DashboardPage.test.tsx (9 tests) 11976ms
+   ✓ DashboardPage (7)
+     ✓ lists upcoming events 1894ms
+     ✓ searches with the chosen filters 2939ms
+     ✓ shows a friendly empty state when nothing matches 1248ms
+     ✓ books tickets and updates the seats shown on the card 1451ms
+     ✓ filters by category with one tap on a chip, and "All" resets it 997ms
+   ✓ DashboardPage search timing (2)
+     ✓ searches by itself shortly after the user stops typing 1215ms
+     ✓ shows the latest search even if an older, slower one finishes last 1820ms
+ ✓ src/pages/AdminEventsPage.test.tsx (8 tests) 13681ms
    ✓ AdminEventsPage (8)
-     ✓ lists events with their code, seats and price 1308ms
-     ✓ validates the new-event form before calling the API 2383ms
-     ✓ creates an event and adds it to the table 5369ms
-     ✓ shows a duplicate event code error on the code field 2525ms
-     ✓ edits an event using a form pre-filled with its details 849ms
-     ✓ explains when an event cannot be deleted because it has bookings 400ms
-     ✓ adds seats to an event 540ms
- ✓ src/utils/format.test.ts (4 tests) 45ms
- ✓ src/context/AuthContext.test.tsx (5 tests) 275ms
- ✓ src/utils/eventStatus.test.ts (6 tests) 27ms
- ✓ src/components/RouteGuards.test.tsx (6 tests) 397ms
- ✓ src/components/EventCard.test.tsx (5 tests) 699ms
-   ✓ EventCard (5)
-     ✓ shows the key event details 411ms
- ✓ src/components/Navbar.test.tsx (3 tests) 792ms
+     ✓ lists events with their code, seats and price 800ms
+     ✓ validates the new-event form before calling the API 1868ms
+     ✓ creates an event and adds it to the table 5343ms
+     ✓ shows a duplicate event code error on the code field 3322ms
+     ✓ edits an event using a form pre-filled with its details 1140ms
+     ✓ explains when an event cannot be deleted because it has bookings 391ms
+     ✓ adds seats to an event 518ms
+ ✓ src/components/Select.test.tsx (5 tests) 1235ms
+   ✓ Select (5)
+     ✓ opens a listbox on click and picks an option 447ms
+ ✓ src/context/AuthContext.test.tsx (5 tests) 251ms
+ ✓ src/components/Modal.test.tsx (3 tests) 1028ms
+   ✓ Modal focus handling (3)
+     ✓ moves focus into the dialog when it opens 604ms
+     ✓ keeps Tab and Shift+Tab inside the dialog 303ms
+ ✓ src/api/client.test.ts (7 tests) 52ms
+ ✓ src/utils/format.test.ts (4 tests) 64ms
+ ✓ src/components/Navbar.test.tsx (3 tests) 909ms
    ✓ Navbar (3)
-     ✓ shows the user name and the regular links 478ms
+     ✓ shows the user name and the regular links 559ms
+ ✓ src/components/RouteGuards.test.tsx (6 tests) 492ms
+ ✓ src/components/EventCard.test.tsx (5 tests) 809ms
+   ✓ EventCard (5)
+     ✓ shows the key event details 509ms
+ ✓ src/utils/eventStatus.test.ts (6 tests) 15ms
 
- Test Files  18 passed (18)
-      Tests  100 passed (100)
-   Start at  13:57:26
-   Duration  35.11s (environment 38%, tests 24%, setup 20%, import 16%, worker 1%, transform 1%)
+ Test Files  20 passed (20)
+      Tests  125 passed (125)
+   Start at  14:46:15
+   Duration  30.82s (environment 36%, tests 28%, setup 20%, import 13%, worker 1%, transform 1%)
 
-Environment  jsdom was created 18 times · 119.76s total, 38% of tracked time
+Environment  jsdom was created 20 times · 101.52s total, 36% of tracked time
              create it once per worker with pool: 'vmThreads' (keeps per-file isolation) or isolate: false (shares it across files)
              learn more: https://vitest.dev/guide/improving-performance#test-environments
 
@@ -262,44 +285,48 @@ Environment  jsdom was created 18 times · 119.76s total, 38% of tracked time
 -------------------|---------|----------|---------|---------|-------------------
 File               | % Stmts | % Branch | % Funcs | % Lines | Uncovered Line #s 
 -------------------|---------|----------|---------|---------|-------------------
-All files          |   90.47 |    84.79 |   87.89 |   92.42 |                   
+All files          |   89.31 |    84.54 |   88.69 |   91.24 |                   
  src               |     100 |      100 |     100 |     100 |                   
   App.tsx          |     100 |      100 |     100 |     100 |                   
  src/api           |   56.89 |       60 |   31.81 |      58 |                   
   client.ts        |   96.66 |       90 |    87.5 |     100 | 71-72             
   endpoints.ts     |   11.11 |        0 |       0 |    12.5 | 6-29,33-44,48-50  
   types.ts         |     100 |      100 |     100 |     100 |                   
- src/components    |   92.48 |    90.39 |   93.25 |   95.31 |                   
+ src/components    |   89.09 |    86.95 |   91.89 |   91.49 |                   
   ...atsDialog.tsx |      96 |    89.47 |     100 |   95.65 | 44                
   AppLayout.tsx    |     100 |      100 |     100 |     100 |                   
   AuthLayout.tsx   |     100 |      100 |     100 |     100 |                   
-  BookDialog.tsx   |      96 |    94.44 |   88.88 |   95.65 | 73                
+  BookDialog.tsx   |   94.59 |       90 |      90 |   97.14 | 93                
   ...goryChips.tsx |     100 |      100 |     100 |     100 |                   
   ...irmDialog.tsx |     100 |      100 |     100 |     100 |                   
+  DatePicker.tsx   |   89.88 |    88.15 |   92.85 |    92.4 | 103-106,113,237   
   EventCard.tsx    |     100 |    93.75 |     100 |     100 | 57                
   ...dSkeleton.tsx |     100 |      100 |     100 |     100 |                   
-  ...ormDialog.tsx |   86.76 |    81.52 |     100 |   94.73 | 150-153           
+  ...ormDialog.tsx |   86.66 |    81.48 |   95.45 |   93.65 | 170-173,201       
   Modal.tsx        |   97.67 |     86.2 |     100 |     100 | 34,50-54          
   Navbar.tsx       |     100 |      100 |     100 |     100 |                   
   RouteGuards.tsx  |   93.75 |       90 |     100 |     100 | 23                
-  ...chFilters.tsx |    85.1 |    98.14 |      75 |   84.61 | 95-115,145-176    
+  ...chFilters.tsx |   86.36 |    97.22 |   77.27 |   85.18 | ...29-150,172-205 
+  Select.tsx       |   71.01 |    73.68 |   81.25 |   72.13 | 85-95,108-117     
+  popover.ts       |   96.96 |    73.91 |     100 |     100 | 23-35             
   ui.tsx           |     100 |      100 |     100 |     100 |                   
  src/context       |   95.08 |     64.7 |     100 |     100 |                   
   AuthContext.tsx  |   95.12 |       70 |     100 |     100 | 36-80             
   ToastContext.tsx |      95 |    57.14 |     100 |     100 | 50-65             
- src/pages         |   93.33 |    79.35 |   91.66 |   94.21 |                   
+ src/pages         |   93.21 |    80.47 |   91.78 |   94.41 |                   
   ...ventsPage.tsx |   94.33 |    80.76 |      92 |   93.61 | 37,80-81          
-  ...boardPage.tsx |   89.18 |    85.71 |   76.92 |   89.18 | 71-72,90,133      
+  ...boardPage.tsx |   89.58 |    88.09 |   78.57 |    90.9 | 83-84,102,152     
   LoginPage.tsx    |     100 |       90 |     100 |     100 | 38                
   ...kingsPage.tsx |   95.08 |    77.33 |   95.23 |   98.14 | 76                
   NotFoundPage.tsx |     100 |      100 |     100 |     100 |                   
   RegisterPage.tsx |   88.23 |    68.75 |     100 |   89.28 | 54-57             
- src/utils         |     100 |    96.15 |     100 |     100 |                   
+ src/utils         |     100 |    97.56 |     100 |     100 |                   
   categories.ts    |     100 |      100 |     100 |     100 |                   
   eventStatus.ts   |     100 |      100 |     100 |     100 |                   
-  format.ts        |     100 |     87.5 |     100 |     100 | 33                
+  format.ts        |     100 |    88.88 |     100 |     100 | 33                
   limits.ts        |     100 |      100 |     100 |     100 |                   
   motion.ts        |     100 |      100 |     100 |     100 |                   
+  ...ctOptions.tsx |     100 |      100 |     100 |     100 |                   
   validation.ts    |     100 |      100 |     100 |     100 |                   
 -------------------|---------|----------|---------|---------|-------------------
 ```

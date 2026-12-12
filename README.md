@@ -19,7 +19,7 @@ A full-stack event ticket booking app built test-first (TDD) for the Incubyte So
 
 - Register, log in and stay logged in (JWT). Every event page needs a login.
 - Dashboard of upcoming events, soonest first, with clear "Only 5 left" and "Sold out" states.
-- One-tap category chips, plus search by name, venue, category, date range and price range.
+- One-tap category chips, plus search by name, venue, category, date range and price range. Results update by themselves 400 ms after you stop typing (pickers apply at once), with a calendar date picker that only offers today or later, since only upcoming events are listed.
 - Book 1 to 10 tickets per booking. Seats never oversell, even when many users book at the same moment.
 - My bookings: ticket-style cards, newest first, with All / Upcoming / Past / Cancelled tabs. Cancelling gives the seats back.
 - Admin: create, edit (partial update) and delete events, and add seats. Events with confirmed bookings can't be deleted.
