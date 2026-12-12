@@ -14,13 +14,21 @@ export function hasActiveFilters(filters: EventSearchFilters): boolean {
   return Object.values(filters).some((value) => value !== undefined && value !== '');
 }
 
-type RangeField = 'minPrice' | 'maxPrice' | 'to';
+type RangeField = 'minPrice' | 'maxPrice' | 'from' | 'to';
 export type FilterErrors = Partial<Record<RangeField, string>>;
 
 const filled = (text?: string) => text !== undefined && text.trim() !== '';
 
+const PAST_DATE_MESSAGE = 'Only upcoming events are listed. Pick today or later.';
+
+/** Today in the user's time zone as YYYY-MM-DD, the format <input type="date"> uses. */
+export function localToday(now = new Date()): string {
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+}
+
 /** Catches impossible ranges before they reach the API, so results aren't replaced by an error. */
-export function validateFilters(filters: EventSearchFilters): FilterErrors {
+export function validateFilters(filters: EventSearchFilters, today = localToday()): FilterErrors {
   const errors: FilterErrors = {};
   const min = Number(filters.minPrice);
   const max = Number(filters.maxPrice);
@@ -29,8 +37,13 @@ export function validateFilters(filters: EventSearchFilters): FilterErrors {
   if (!errors.minPrice && !errors.maxPrice && filled(filters.minPrice) && filled(filters.maxPrice) && max < min) {
     errors.maxPrice = 'Max price must be at least the min price';
   }
+  // The API only ever returns upcoming events, so a past day can only give an empty list.
+  if (filled(filters.from) && filters.from! < today) errors.from = PAST_DATE_MESSAGE;
   if (filled(filters.from) && filled(filters.to) && filters.to! < filters.from!) {
     errors.to = '"To" must be on or after "From"';
+  } else if (!errors.from && filled(filters.to) && filters.to! < today) {
+    // Shown once: if "From" is already flagged as past, that message covers both.
+    errors.to = PAST_DATE_MESSAGE;
   }
   return errors;
 }
@@ -46,6 +59,7 @@ function FieldMessage({ id, message }: { id: string; message?: string }) {
 
 export function SearchFilters({ value, onChange, onSearch, onClear }: SearchFiltersProps) {
   const [errors, setErrors] = useState<FilterErrors>({});
+  const today = localToday();
 
   const set = (key: keyof EventSearchFilters) => (next: string) => {
     const updated = { ...value, [key]: next };
@@ -140,10 +154,13 @@ export function SearchFilters({ value, onChange, onSearch, onClear }: SearchFilt
           <input
             id="filter-from"
             type="date"
-            className="input"
+            className={`input ${invalidClass('from')}`}
+            min={today}
             value={value.from ?? ''}
             onChange={(e) => set('from')(e.target.value)}
+            {...a11y('from')}
           />
+          <FieldMessage id="filter-from-error" message={errors.from} />
         </div>
         <div>
           <label htmlFor="filter-to" className="label text-xs">
@@ -153,7 +170,7 @@ export function SearchFilters({ value, onChange, onSearch, onClear }: SearchFilt
             id="filter-to"
             type="date"
             className={`input ${invalidClass('to')}`}
-            min={value.from || undefined}
+            min={value.from && value.from > today ? value.from : today}
             value={value.to ?? ''}
             onChange={(e) => set('to')(e.target.value)}
             {...a11y('to')}
