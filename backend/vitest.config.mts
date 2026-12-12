@@ -14,6 +14,10 @@ export default defineConfig({
       NODE_ENV: 'test',
       JWT_SECRET: 'test-secret-that-is-long-enough',
       JWT_EXPIRES_IN: '1h',
+      // Rate limits are off by default in tests; rateLimit.test.ts turns them on with low caps.
+      RATE_LIMIT_LOGIN: '0',
+      RATE_LIMIT_REGISTER: '0',
+      RATE_LIMIT_BOOKING: '0',
     },
     coverage: {
       provider: 'v8',
