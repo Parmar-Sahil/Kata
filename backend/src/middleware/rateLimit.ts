@@ -25,11 +25,13 @@ function limiter(
   windowMs: number,
   message: string,
   keyGenerator: (req: Request) => string = clientIp,
+  skipSuccessfulRequests = false,
 ): RequestHandler {
   if (max <= 0) return passThrough;
   return rateLimit({
     windowMs,
     limit: max,
+    skipSuccessfulRequests,
     standardHeaders: 'draft-8',
     legacyHeaders: false,
     keyGenerator,
@@ -50,6 +52,8 @@ export function createRateLimiters(limits: RateLimits) {
       FIFTEEN_MINUTES,
       'Too many login attempts. Please wait a few minutes and try again.',
       (req) => `${clientIp(req)}:${String(req.body?.email ?? '').trim().toLowerCase()}`,
+      // Only failed attempts count, so signing in and out normally never hits the limit.
+      true,
     ),
     register: limiter(limits.register, ONE_HOUR, 'Too many sign-ups from this network. Please try again later.'),
     booking: limiter(limits.booking, ONE_MINUTE, 'Too many booking requests. Please slow down and try again.'),
