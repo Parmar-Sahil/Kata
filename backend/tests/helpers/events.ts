@@ -1,3 +1,5 @@
+import { EventModel, type Category } from '../../src/modules/events/event.model';
+
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 let eventCounter = 0;
@@ -19,4 +21,32 @@ export function eventPayload(overrides: Record<string, unknown> = {}) {
     seatsAvailable: 100,
     ...overrides,
   };
+}
+
+export interface InsertEventOptions {
+  code?: string;
+  name?: string;
+  venue?: string;
+  category?: Category;
+  startsAt?: Date;
+  ticketPrice?: number;
+  seatsAvailable?: number;
+}
+
+/**
+ * Writes an event straight to the database, bypassing API validation.
+ * Needed for states the API refuses to create, such as events in the past.
+ */
+export async function insertEvent(options: InsertEventOptions = {}) {
+  eventCounter += 1;
+  const event = await EventModel.create({
+    code: options.code ?? `DB-${eventCounter}`,
+    name: options.name ?? `Stored Event ${eventCounter}`,
+    venue: options.venue ?? 'Town Hall, Pune',
+    category: options.category ?? 'CONFERENCE',
+    startsAt: options.startsAt ?? daysFromNow(5),
+    ticketPricePaise: Math.round((options.ticketPrice ?? 500) * 100),
+    seatsAvailable: options.seatsAvailable ?? 50,
+  });
+  return event;
 }
