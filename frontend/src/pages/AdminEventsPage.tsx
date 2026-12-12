@@ -3,6 +3,7 @@ import { AnimatePresence, motion } from 'motion/react';
 import { useEffect, useState } from 'react';
 import { ApiError } from '../api/client';
 import { eventsApi } from '../api/endpoints';
+import { seatCount } from '../utils/format';
 import type { EventInput, EventItem } from '../api/types';
 import { AddSeatsDialog } from '../components/AddSeatsDialog';
 import { ConfirmDialog } from '../components/ConfirmDialog';
@@ -46,7 +47,7 @@ export default function AdminEventsPage() {
     showToast(`Created ${event.name}`);
   }
 
-  async function updateEvent(id: string, input: EventInput) {
+  async function updateEvent(id: string, input: Partial<EventInput>) {
     const { event } = await eventsApi.update(id, input);
     replaceEvent(event);
     setDialog(null);
@@ -57,7 +58,7 @@ export default function AdminEventsPage() {
     const { event } = await eventsApi.addSeats(id, seats);
     replaceEvent(event);
     setDialog(null);
-    showToast(`Added ${seats} seats to ${event.name}`);
+    showToast(`Added ${seatCount(seats)} to ${event.name}`);
   }
 
   async function deleteEvent(event: EventItem) {
@@ -183,7 +184,7 @@ export default function AdminEventsPage() {
       )}
 
       <AnimatePresence>
-        {dialog?.kind === 'create' && <EventFormDialog key="create" onSubmit={createEvent} onClose={closeDialog} />}
+        {dialog?.kind === 'create' && <EventFormDialog key="create" onSubmit={(input) => createEvent(input as EventInput)} onClose={closeDialog} />}
         {dialog?.kind === 'edit' && (
           <EventFormDialog
             key={`edit-${dialog.event.id}`}

@@ -44,3 +44,8 @@ export function toDateTimeLocalValue(iso: string): string {
   const day = `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
   return `${day}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
 }
+
+/** "1 seat", "1,500 seats" (Indian digit grouping, like prices). */
+export function seatCount(seats: number): string {
+  return `${seats.toLocaleString('en-IN')} ${seats === 1 ? 'seat' : 'seats'}`;
+}

@@ -14,13 +14,23 @@ interface BookDialogProps {
   onClose: () => void;
 }
 
+/** Same cap as the API, so one buyer can't take a whole event in one order. */
+export const MAX_TICKETS_PER_BOOKING = 10;
+
 const clamp = (value: number, min: number, max: number) => Math.min(Math.max(value, min), max);
 
 export function BookDialog({ event, onBooked, onClose }: BookDialogProps) {
-  const maxTickets = event.seatsAvailable;
-  const [tickets, setTickets] = useState(1);
+  const maxTickets = Math.min(event.seatsAvailable, MAX_TICKETS_PER_BOOKING);
+  // The box keeps whatever is typed (even empty) so the number can be replaced;
+  // it is tidied into range when the box loses focus.
+  const [ticketsText, setTicketsText] = useState('1');
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+
+  const typed = Number(ticketsText);
+  const validCount = ticketsText.trim() !== '' && Number.isInteger(typed) && typed >= 1 && typed <= maxTickets;
+  const tickets = validCount ? typed : clamp(Math.floor(typed) || 1, 1, maxTickets);
+  const setTickets = (next: number) => setTicketsText(String(clamp(next, 1, maxTickets)));
 
   const total = event.ticketPrice * tickets;
 
@@ -49,7 +59,9 @@ export function BookDialog({ event, onBooked, onClose }: BookDialogProps) {
       <div className="mt-5 flex items-center justify-between">
         <label htmlFor="tickets" className="text-sm font-medium text-slate-700">
           Number of tickets
-          <span className="block text-xs font-normal text-slate-500">{maxTickets} available</span>
+          <span className="block text-xs font-normal text-slate-500">
+            {event.seatsAvailable} available · max {MAX_TICKETS_PER_BOOKING} per booking
+          </span>
         </label>
         <div className="flex items-center gap-2">
           <button
@@ -57,7 +69,7 @@ export function BookDialog({ event, onBooked, onClose }: BookDialogProps) {
             className="btn-secondary h-11 w-11 rounded-full p-0 active:scale-90"
             aria-label="Remove a ticket"
             disabled={tickets <= 1}
-            onClick={() => setTickets((n) => n - 1)}
+            onClick={() => setTickets(tickets - 1)}
           >
             <Minus size={16} />
           </button>
@@ -67,8 +79,10 @@ export function BookDialog({ event, onBooked, onClose }: BookDialogProps) {
             min={1}
             max={maxTickets}
             step={1}
-            value={tickets}
-            onChange={(e) => setTickets(clamp(Math.floor(Number(e.target.value) || 1), 1, maxTickets))}
+            inputMode="numeric"
+            value={ticketsText}
+            onChange={(e) => setTicketsText(e.target.value)}
+            onBlur={() => setTickets(tickets)}
             className="input w-16 text-center font-semibold"
           />
           <button
@@ -76,7 +90,7 @@ export function BookDialog({ event, onBooked, onClose }: BookDialogProps) {
             className="btn-secondary h-11 w-11 rounded-full p-0 active:scale-90"
             aria-label="Add a ticket"
             disabled={tickets >= maxTickets}
-            onClick={() => setTickets((n) => n + 1)}
+            onClick={() => setTickets(tickets + 1)}
           >
             <Plus size={16} />
           </button>
@@ -114,7 +128,7 @@ export function BookDialog({ event, onBooked, onClose }: BookDialogProps) {
           type="button"
           className="btn-primary min-h-11 bg-gradient-to-r from-brand-600 to-fuchsia-600 hover:from-brand-700 hover:to-fuchsia-700"
           onClick={confirm}
-          disabled={submitting}
+          disabled={submitting || !validCount}
           whileTap={{ scale: 0.97 }}
         >
           <AnimatePresence mode="wait" initial={false}>

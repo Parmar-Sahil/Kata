@@ -2,7 +2,7 @@ import { useState, type FormEvent } from 'react';
 import { ApiError } from '../api/client';
 import { CATEGORIES, type Category, type EventInput, type EventItem } from '../api/types';
 import { CATEGORY_STYLES } from '../utils/categories';
-import { toDateTimeLocalValue } from '../utils/format';
+import { formatPrice, toDateTimeLocalValue } from '../utils/format';
 import { compactErrors, requiredError, type FieldErrors } from '../utils/validation';
 import { Modal } from './Modal';
 import { ErrorAlert, TextField } from './ui';
@@ -21,6 +21,15 @@ interface FormValues {
 
 const CODE_PATTERN = /^[A-Za-z0-9-]+$/;
 
+// Same limits as the API.
+const MAX_CODE_LENGTH = 20;
+const MAX_TEXT_LENGTH = 120;
+const MAX_PRICE = 1_000_000;
+const MAX_SEATS = 1_000_000;
+
+const tooLong = (value: string, label: string, max: number) =>
+  value.trim().length > max ? `${label} must be at most ${max} characters` : undefined;
+
 function initialValues(event?: EventItem): FormValues {
   return {
     code: event?.code ?? '',
@@ -33,34 +42,61 @@ function initialValues(event?: EventItem): FormValues {
   };
 }
 
-/** Client-side checks mirror the API rules so most mistakes are caught before a round trip. */
-export function validateEventForm(values: FormValues, now = new Date()): FieldErrors<Field> {
+/**
+ * Client-side checks mirror the API rules so most mistakes are caught before a round trip.
+ * `initial` is the event being edited: a date that wasn't changed isn't re-checked,
+ * so an event that has already started can still be renamed.
+ */
+export function validateEventForm(values: FormValues, now = new Date(), initial?: FormValues): FieldErrors<Field> {
   const price = Number(values.ticketPrice);
   const seats = Number(values.seatsAvailable);
   const startsAt = new Date(values.startsAt);
+  const dateUnchanged = initial !== undefined && values.startsAt === initial.startsAt;
 
   return compactErrors<Field>({
     code:
       requiredError(values.code, 'Event code') ??
+      tooLong(values.code, 'Event code', MAX_CODE_LENGTH) ??
       (CODE_PATTERN.test(values.code.trim()) ? undefined : 'Use only letters, numbers and dashes'),
-    name: requiredError(values.name, 'Name'),
-    venue: requiredError(values.venue, 'Venue'),
+    name: requiredError(values.name, 'Name') ?? tooLong(values.name, 'Name', MAX_TEXT_LENGTH),
+    venue: requiredError(values.venue, 'Venue') ?? tooLong(values.venue, 'Venue', MAX_TEXT_LENGTH),
     startsAt: !values.startsAt
       ? 'Date and time is required'
-      : startsAt.getTime() <= now.getTime()
-        ? 'The event must start in the future'
-        : undefined,
+      : Number.isNaN(startsAt.getTime())
+        ? 'Enter a valid date and time'
+        : !dateUnchanged && startsAt.getTime() <= now.getTime()
+          ? 'The event must start in the future'
+          : undefined,
     ticketPrice:
       values.ticketPrice.trim() === '' || Number.isNaN(price) || price < 0
         ? 'Price must be 0 or more'
-        : Math.abs(price * 100 - Math.round(price * 100)) > 1e-6
-          ? 'Price can have at most 2 decimal places'
-          : undefined,
+        : price > MAX_PRICE
+          ? `Price must be at most ${formatPrice(MAX_PRICE)}`
+          : Math.abs(price * 100 - Math.round(price * 100)) > 1e-6
+            ? 'Price can have at most 2 decimal places'
+            : undefined,
     seatsAvailable:
       values.seatsAvailable.trim() === '' || !Number.isInteger(seats) || seats < 0
         ? 'Seats must be a whole number of 0 or more'
-        : undefined,
+        : seats > MAX_SEATS
+          ? `Seats must be at most ${MAX_SEATS.toLocaleString('en-IN')}`
+          : undefined,
   });
+}
+
+/** Only the fields the admin actually changed, so an edit never overwrites seats booked meanwhile. */
+function changedFields(values: FormValues, initial: FormValues): Partial<EventInput> {
+  const next = toEventInput(values);
+  const before = initial;
+  const changes: Partial<EventInput> = {};
+  if (values.code.trim().toUpperCase() !== before.code.trim().toUpperCase()) changes.code = next.code;
+  if (values.name.trim() !== before.name.trim()) changes.name = next.name;
+  if (values.venue.trim() !== before.venue.trim()) changes.venue = next.venue;
+  if (values.category !== before.category) changes.category = next.category;
+  if (values.startsAt !== before.startsAt) changes.startsAt = next.startsAt;
+  if (Number(values.ticketPrice) !== Number(before.ticketPrice)) changes.ticketPrice = next.ticketPrice;
+  if (Number(values.seatsAvailable) !== Number(before.seatsAvailable)) changes.seatsAvailable = next.seatsAvailable;
+  return changes;
 }
 
 function toEventInput(values: FormValues): EventInput {
@@ -78,12 +114,14 @@ function toEventInput(values: FormValues): EventInput {
 interface EventFormDialogProps {
   /** Present when editing; absent when creating. */
   event?: EventItem;
-  onSubmit: (input: EventInput) => Promise<void>;
+  /** Create receives every field; edit receives only the changed ones. */
+  onSubmit: (input: EventInput | Partial<EventInput>) => Promise<void>;
   onClose: () => void;
 }
 
 export function EventFormDialog({ event, onSubmit, onClose }: EventFormDialogProps) {
-  const [values, setValues] = useState<FormValues>(() => initialValues(event));
+  const [initial] = useState<FormValues>(() => initialValues(event));
+  const [values, setValues] = useState<FormValues>(initial);
   const [errors, setErrors] = useState<FieldErrors<Field>>({});
   const [formError, setFormError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
@@ -95,13 +133,19 @@ export function EventFormDialog({ event, onSubmit, onClose }: EventFormDialogPro
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
     setFormError(null);
-    const found = validateEventForm(values);
+    const found = validateEventForm(values, new Date(), isEdit ? initial : undefined);
     setErrors(found);
     if (Object.keys(found).length > 0) return;
 
+    const input = isEdit ? changedFields(values, initial) : toEventInput(values);
+    if (Object.keys(input).length === 0) {
+      setFormError("You haven't changed anything yet.");
+      return;
+    }
+
     setSaving(true);
     try {
-      await onSubmit(toEventInput(values));
+      await onSubmit(input);
     } catch (error) {
       if (error instanceof ApiError && error.code === 'DUPLICATE_EVENT_CODE') {
         setErrors({ code: error.message });

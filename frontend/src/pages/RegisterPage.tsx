@@ -7,7 +7,9 @@ import { useAuth } from '../context/AuthContext';
 import {
   compactErrors,
   emailError,
+  MAX_NAME_LENGTH,
   MIN_PASSWORD_LENGTH,
+  passwordError,
   requiredError,
   type FieldErrors,
 } from '../utils/validation';
@@ -31,12 +33,11 @@ export default function RegisterPage() {
     event.preventDefault();
     setFormError(null);
     const found = compactErrors<Field>({
-      name: requiredError(form.name, 'Name'),
+      name:
+        requiredError(form.name, 'Name') ??
+        (form.name.trim().length > MAX_NAME_LENGTH ? `Name must be at most ${MAX_NAME_LENGTH} characters` : undefined),
       email: emailError(form.email),
-      password:
-        form.password.length < MIN_PASSWORD_LENGTH
-          ? `Password must be at least ${MIN_PASSWORD_LENGTH} characters`
-          : undefined,
+      password: passwordError(form.password),
     });
     setErrors(found);
     if (Object.keys(found).length > 0) return;
@@ -90,7 +91,7 @@ export default function RegisterPage() {
           value={form.password}
           onChange={(e) => update('password')(e.target.value)}
           error={errors.password}
-          hint={`At least ${MIN_PASSWORD_LENGTH} characters`}
+          hint={`${MIN_PASSWORD_LENGTH} to 72 characters`}
         />
         <button type="submit" className="btn-primary w-full" disabled={submitting}>
           {submitting ? 'Creating account…' : 'Create account'}

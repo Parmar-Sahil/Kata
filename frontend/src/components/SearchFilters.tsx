@@ -1,5 +1,5 @@
 import { Search, X } from 'lucide-react';
-import type { FormEvent } from 'react';
+import { useState, type FormEvent } from 'react';
 import { CATEGORIES, type EventSearchFilters } from '../api/types';
 import { CATEGORY_STYLES } from '../utils/categories';
 
@@ -14,16 +14,61 @@ export function hasActiveFilters(filters: EventSearchFilters): boolean {
   return Object.values(filters).some((value) => value !== undefined && value !== '');
 }
 
+type RangeField = 'minPrice' | 'maxPrice' | 'to';
+export type FilterErrors = Partial<Record<RangeField, string>>;
+
+const filled = (text?: string) => text !== undefined && text.trim() !== '';
+
+/** Catches impossible ranges before they reach the API, so results aren't replaced by an error. */
+export function validateFilters(filters: EventSearchFilters): FilterErrors {
+  const errors: FilterErrors = {};
+  const min = Number(filters.minPrice);
+  const max = Number(filters.maxPrice);
+  if (filled(filters.minPrice) && (Number.isNaN(min) || min < 0)) errors.minPrice = "Price can't be negative";
+  if (filled(filters.maxPrice) && (Number.isNaN(max) || max < 0)) errors.maxPrice = "Price can't be negative";
+  if (!errors.minPrice && !errors.maxPrice && filled(filters.minPrice) && filled(filters.maxPrice) && max < min) {
+    errors.maxPrice = 'Max price must be at least the min price';
+  }
+  if (filled(filters.from) && filled(filters.to) && filters.to! < filters.from!) {
+    errors.to = '"To" must be on or after "From"';
+  }
+  return errors;
+}
+
+function FieldMessage({ id, message }: { id: string; message?: string }) {
+  if (!message) return null;
+  return (
+    <p id={id} className="mt-1 text-xs font-medium text-rose-600">
+      {message}
+    </p>
+  );
+}
+
 export function SearchFilters({ value, onChange, onSearch, onClear }: SearchFiltersProps) {
-  const set = (key: keyof EventSearchFilters) => (next: string) => onChange({ ...value, [key]: next });
+  const [errors, setErrors] = useState<FilterErrors>({});
+
+  const set = (key: keyof EventSearchFilters) => (next: string) => {
+    const updated = { ...value, [key]: next };
+    onChange(updated);
+    // Once a message is showing, re-check as the user fixes it.
+    if (Object.keys(errors).length > 0) setErrors(validateFilters(updated));
+  };
 
   function handleSubmit(event: FormEvent) {
     event.preventDefault();
+    const found = validateFilters(value);
+    setErrors(found);
+    if (Object.keys(found).length > 0) return;
     onSearch();
   }
 
+  const invalidClass = (field: RangeField) =>
+    errors[field] ? 'border-rose-400 focus:border-rose-500 focus:ring-rose-100' : '';
+  const a11y = (field: RangeField) =>
+    errors[field] ? { 'aria-invalid': true as const, 'aria-describedby': `filter-${field}-error` } : {};
+
   return (
-    <form onSubmit={handleSubmit} className="card p-4 sm:p-5" role="search">
+    <form onSubmit={handleSubmit} noValidate className="card p-4 sm:p-5" role="search">
       <div className="flex flex-col gap-3 sm:flex-row">
         <div className="relative flex-1">
           <label htmlFor="filter-name" className="sr-only">
@@ -43,7 +88,14 @@ export function SearchFilters({ value, onChange, onSearch, onClear }: SearchFilt
             Search
           </button>
           {hasActiveFilters(value) && (
-            <button type="button" className="btn-ghost" onClick={onClear}>
+            <button
+              type="button"
+              className="btn-ghost"
+              onClick={() => {
+                setErrors({});
+                onClear();
+              }}
+            >
               <X size={16} /> Clear
             </button>
           )}
@@ -100,10 +152,13 @@ export function SearchFilters({ value, onChange, onSearch, onClear }: SearchFilt
           <input
             id="filter-to"
             type="date"
-            className="input"
+            className={`input ${invalidClass('to')}`}
+            min={value.from || undefined}
             value={value.to ?? ''}
             onChange={(e) => set('to')(e.target.value)}
+            {...a11y('to')}
           />
+          <FieldMessage id="filter-to-error" message={errors.to} />
         </div>
         <div className="col-span-2 grid grid-cols-2 gap-3 md:col-span-1 lg:col-span-1">
           <div>
@@ -115,11 +170,13 @@ export function SearchFilters({ value, onChange, onSearch, onClear }: SearchFilt
               type="number"
               min={0}
               inputMode="decimal"
-              className="input"
+              className={`input ${invalidClass('minPrice')}`}
               placeholder="₹0"
               value={value.minPrice ?? ''}
               onChange={(e) => set('minPrice')(e.target.value)}
+              {...a11y('minPrice')}
             />
+            <FieldMessage id="filter-minPrice-error" message={errors.minPrice} />
           </div>
           <div>
             <label htmlFor="filter-max" className="label text-xs">
@@ -130,11 +187,13 @@ export function SearchFilters({ value, onChange, onSearch, onClear }: SearchFilt
               type="number"
               min={0}
               inputMode="decimal"
-              className="input"
+              className={`input ${invalidClass('maxPrice')}`}
               placeholder="Any"
               value={value.maxPrice ?? ''}
               onChange={(e) => set('maxPrice')(e.target.value)}
+              {...a11y('maxPrice')}
             />
+            <FieldMessage id="filter-maxPrice-error" message={errors.maxPrice} />
           </div>
         </div>
       </div>

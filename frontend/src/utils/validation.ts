@@ -1,4 +1,15 @@
 export const MIN_PASSWORD_LENGTH = 8;
+/** bcrypt (used by the API) only reads the first 72 bytes of a password. */
+export const MAX_PASSWORD_BYTES = 72;
+export const MAX_NAME_LENGTH = 100;
+
+export function passwordError(password: string): string | undefined {
+  if (password.length < MIN_PASSWORD_LENGTH) return `Password must be at least ${MIN_PASSWORD_LENGTH} characters`;
+  if (new TextEncoder().encode(password).length > MAX_PASSWORD_BYTES) {
+    return `Password must be at most ${MAX_PASSWORD_BYTES} characters`;
+  }
+  return undefined;
+}
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
