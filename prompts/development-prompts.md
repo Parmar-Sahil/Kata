@@ -64,8 +64,19 @@ Commits: `881dffc` to `086547b`
 
 Commits: `4de36f2` to `39bdc16`
 
-## 11. Wrap up
+## 11. Final review fixes
 
-> Update the README and test report with the final numbers, and document how I used AI.
+> While testing the live site I found a few rough edges. Fix each one test first:
+>
+> - The ticket box lets me type a number above the limit before it complains. Cap it while I type and say why (at most 10 per booking, never more than the seats left).
+> - Search lets me pick dates in the past, but only upcoming events are listed. Stop past dates in the pickers and explain it if an old date still gets in.
+> - The native dropdowns and date boxes look out of place. Replace them with a styled dropdown (category icons, keyboard support) and a calendar picker with Today and Clear, in the search bar and in the admin event form (date plus a 30-minute time list). They must not get clipped inside dialogs.
+> - Searching should not need the button. Run the search automatically about 400 ms after I stop typing, apply pickers straight away, and make sure a slow older response can't overwrite newer results.
 
-Commits: `2e866bc`, `39bdc16` and the final `docs` commits
+Commits: `b95d554` to `a70f775`
+
+## 12. Wrap up
+
+> Update the README, test report and screenshots with the final state, and document how I used AI.
+
+Commits: `2e866bc`, `39bdc16`, `0ce95c6`, `0801266` and the final `docs` commits
