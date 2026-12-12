@@ -1,4 +1,5 @@
 import { CalendarPlus, Pencil, Plus, Trash2, Users } from 'lucide-react';
+import { AnimatePresence, motion } from 'motion/react';
 import { useEffect, useState } from 'react';
 import { ApiError } from '../api/client';
 import { eventsApi } from '../api/endpoints';
@@ -116,86 +117,99 @@ export default function AdminEventsPage() {
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
-              {events.map((event) => (
-                <tr key={event.id} className="hover:bg-slate-50/60">
-                  <td className="px-4 py-3 font-mono text-xs text-slate-500">{event.code}</td>
-                  <td className="px-4 py-3 font-semibold text-slate-900">{event.name}</td>
-                  <td className="px-4 py-3">
-                    <span
-                      className={`rounded-full px-2 py-0.5 text-xs font-semibold ring-1 ${CATEGORY_STYLES[event.category].pill}`}
-                    >
-                      {CATEGORY_STYLES[event.category].label}
-                    </span>
-                  </td>
-                  <td className="px-4 py-3 whitespace-nowrap text-slate-600">{formatEventDate(event.startsAt)}</td>
-                  <td className="px-4 py-3 text-right font-medium">{formatPrice(event.ticketPrice)}</td>
-                  <td
-                    className={`px-4 py-3 text-right font-semibold ${event.seatsAvailable === 0 ? 'text-rose-600' : ''}`}
+              <AnimatePresence initial={false}>
+                {events.map((event) => (
+                  <motion.tr
+                    key={event.id}
+                    layout="position"
+                    initial={{ opacity: 0, y: -8 }}
+                    animate={{ opacity: 1, y: 0, transition: { duration: 0.25 } }}
+                    exit={{ opacity: 0, x: -24, transition: { duration: 0.2 } }}
+                    className="transition-colors hover:bg-slate-50/60"
                   >
-                    {event.seatsAvailable}
-                  </td>
-                  <td className="px-4 py-3">
-                    <div className="flex justify-end gap-1">
-                      <button
-                        type="button"
-                        className="btn-ghost px-2.5 py-1.5"
-                        onClick={() => setDialog({ kind: 'seats', event })}
-                        aria-label={`Add seats to ${event.name}`}
-                        title="Add seats"
+                    <td className="px-4 py-3 font-mono text-xs text-slate-500">{event.code}</td>
+                    <td className="px-4 py-3 font-semibold text-slate-900">{event.name}</td>
+                    <td className="px-4 py-3">
+                      <span
+                        className={`rounded-full px-2 py-0.5 text-xs font-semibold ring-1 ${CATEGORY_STYLES[event.category].pill}`}
                       >
-                        <Users size={16} />
-                      </button>
-                      <button
-                        type="button"
-                        className="btn-ghost px-2.5 py-1.5"
-                        onClick={() => setDialog({ kind: 'edit', event })}
-                        aria-label={`Edit ${event.name}`}
-                        title="Edit"
-                      >
-                        <Pencil size={16} />
-                      </button>
-                      <button
-                        type="button"
-                        className="btn-ghost px-2.5 py-1.5 text-rose-600 hover:bg-rose-50"
-                        onClick={() => setDialog({ kind: 'delete', event })}
-                        aria-label={`Delete ${event.name}`}
-                        title="Delete"
-                      >
-                        <Trash2 size={16} />
-                      </button>
-                    </div>
-                  </td>
-                </tr>
-              ))}
+                        {CATEGORY_STYLES[event.category].label}
+                      </span>
+                    </td>
+                    <td className="px-4 py-3 whitespace-nowrap text-slate-600">{formatEventDate(event.startsAt)}</td>
+                    <td className="px-4 py-3 text-right font-medium">{formatPrice(event.ticketPrice)}</td>
+                    <td
+                      className={`px-4 py-3 text-right font-semibold ${event.seatsAvailable === 0 ? 'text-rose-600' : ''}`}
+                    >
+                      {event.seatsAvailable}
+                    </td>
+                    <td className="px-4 py-3">
+                      <div className="flex justify-end gap-1">
+                        <button
+                          type="button"
+                          className="btn-ghost px-2.5 py-1.5"
+                          onClick={() => setDialog({ kind: 'seats', event })}
+                          aria-label={`Add seats to ${event.name}`}
+                          title="Add seats"
+                        >
+                          <Users size={16} />
+                        </button>
+                        <button
+                          type="button"
+                          className="btn-ghost px-2.5 py-1.5"
+                          onClick={() => setDialog({ kind: 'edit', event })}
+                          aria-label={`Edit ${event.name}`}
+                          title="Edit"
+                        >
+                          <Pencil size={16} />
+                        </button>
+                        <button
+                          type="button"
+                          className="btn-ghost px-2.5 py-1.5 text-rose-600 hover:bg-rose-50"
+                          onClick={() => setDialog({ kind: 'delete', event })}
+                          aria-label={`Delete ${event.name}`}
+                          title="Delete"
+                        >
+                          <Trash2 size={16} />
+                        </button>
+                      </div>
+                    </td>
+                  </motion.tr>
+                ))}
+              </AnimatePresence>
             </tbody>
           </table>
         </div>
       )}
 
-      {dialog?.kind === 'create' && <EventFormDialog onSubmit={createEvent} onClose={closeDialog} />}
-      {dialog?.kind === 'edit' && (
-        <EventFormDialog
-          event={dialog.event}
-          onSubmit={(input) => updateEvent(dialog.event.id, input)}
-          onClose={closeDialog}
-        />
-      )}
-      {dialog?.kind === 'seats' && (
-        <AddSeatsDialog event={dialog.event} onSubmit={(seats) => addSeats(dialog.event.id, seats)} onClose={closeDialog} />
-      )}
-      {dialog?.kind === 'delete' && (
-        <ConfirmDialog
-          title="Delete this event?"
-          confirmLabel="Yes, delete"
-          busy={deleting}
-          error={deleteError}
-          onConfirm={() => void deleteEvent(dialog.event)}
-          onClose={closeDialog}
-        >
-          <strong>{dialog.event.name}</strong> ({dialog.event.code}) will be removed. Events with confirmed bookings
-          cannot be deleted.
-        </ConfirmDialog>
-      )}
+      <AnimatePresence>
+        {dialog?.kind === 'create' && <EventFormDialog key="create" onSubmit={createEvent} onClose={closeDialog} />}
+        {dialog?.kind === 'edit' && (
+          <EventFormDialog
+            key={`edit-${dialog.event.id}`}
+            event={dialog.event}
+            onSubmit={(input) => updateEvent(dialog.event.id, input)}
+            onClose={closeDialog}
+          />
+        )}
+        {dialog?.kind === 'seats' && (
+          <AddSeatsDialog key={`seats-${dialog.event.id}`} event={dialog.event} onSubmit={(seats) => addSeats(dialog.event.id, seats)} onClose={closeDialog} />
+        )}
+        {dialog?.kind === 'delete' && (
+          <ConfirmDialog
+            key={`delete-${dialog.event.id}`}
+            title="Delete this event?"
+            confirmLabel="Yes, delete"
+            busy={deleting}
+            error={deleteError}
+            onConfirm={() => void deleteEvent(dialog.event)}
+            onClose={closeDialog}
+          >
+            <strong>{dialog.event.name}</strong> ({dialog.event.code}) will be removed. Events with confirmed bookings
+            cannot be deleted.
+          </ConfirmDialog>
+        )}
+      </AnimatePresence>
     </div>
   );
 }
