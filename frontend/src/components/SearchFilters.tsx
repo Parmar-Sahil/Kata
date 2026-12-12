@@ -1,9 +1,10 @@
 import { Search, X } from 'lucide-react';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
-import { CATEGORIES, type EventSearchFilters } from '../api/types';
-import { CATEGORY_STYLES } from '../utils/categories';
+import type { EventSearchFilters } from '../api/types';
+import { localToday } from '../utils/format';
+import { categorySelectOptions } from '../utils/selectOptions';
 import { DatePicker } from './DatePicker';
-import { Select, type SelectOption } from './Select';
+import { Select } from './Select';
 
 interface SearchFiltersProps {
   value: EventSearchFilters;
@@ -23,12 +24,6 @@ export type FilterErrors = Partial<Record<RangeField, string>>;
 const filled = (text?: string) => text !== undefined && text.trim() !== '';
 
 const PAST_DATE_MESSAGE = 'Only upcoming events are listed. Pick today or later.';
-
-/** Today in the user's time zone as YYYY-MM-DD, the format <input type="date"> uses. */
-export function localToday(now = new Date()): string {
-  const pad = (n: number) => String(n).padStart(2, '0');
-  return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
-}
 
 /** Catches impossible ranges before they reach the API, so results aren't replaced by an error. */
 export function validateFilters(filters: EventSearchFilters, today = localToday()): FilterErrors {
@@ -66,13 +61,7 @@ export const SEARCH_DEBOUNCE_MS = 400;
 // Typed fields wait for a pause; pickers (category, dates) search straight away.
 const TYPED_FIELDS: Array<keyof EventSearchFilters> = ['name', 'venue', 'minPrice', 'maxPrice'];
 
-const CATEGORY_OPTIONS: SelectOption[] = [
-  { value: '', label: 'All categories' },
-  ...CATEGORIES.map((category) => {
-    const { label, icon: Icon } = CATEGORY_STYLES[category];
-    return { value: category, label, icon: <Icon size={15} aria-hidden="true" className="text-slate-400" /> };
-  }),
-];
+const CATEGORY_OPTIONS = categorySelectOptions({ includeAll: true });
 
 export function SearchFilters({ value, onChange, onSearch, onClear }: SearchFiltersProps) {
   const [errors, setErrors] = useState<FilterErrors>({});

@@ -1,13 +1,12 @@
 import { useState, type FormEvent } from 'react';
 import { ApiError } from '../api/client';
 import type { Category, EventInput, EventItem } from '../api/types';
-import { categorySelectOptions, timeSelectOptions } from '../utils/categoryOptions';
-import { formatPrice, toDateTimeLocalValue } from '../utils/format';
+import { categorySelectOptions, timeSelectOptions } from '../utils/selectOptions';
+import { formatPrice, localToday, toDateTimeLocalValue } from '../utils/format';
 import { LIMITS } from '../utils/limits';
 import { compactErrors, requiredError, type FieldErrors } from '../utils/validation';
 import { DatePicker } from './DatePicker';
 import { Modal } from './Modal';
-import { localToday } from './SearchFilters';
 import { Select } from './Select';
 import { ErrorAlert, TextField } from './ui';
 

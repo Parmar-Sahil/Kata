@@ -49,3 +49,9 @@ export function toDateTimeLocalValue(iso: string): string {
 export function seatCount(seats: number): string {
   return `${seats.toLocaleString('en-IN')} ${seats === 1 ? 'seat' : 'seats'}`;
 }
+
+/** Today in the user's time zone as YYYY-MM-DD (the date pickers' value format). */
+export function localToday(now = new Date()): string {
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+}

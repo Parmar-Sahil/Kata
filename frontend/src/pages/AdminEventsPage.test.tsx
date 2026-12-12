@@ -24,6 +24,14 @@ const renderPage = () =>
 
 const rowFor = (name: string) => screen.getByRole('cell', { name }).closest('tr')!;
 
+/** The 1st of the month after next (YYYY-MM-DD): always in the future, and only two calendar pages away. */
+const soon = (() => {
+  const d = new Date();
+  d.setDate(1);
+  d.setMonth(d.getMonth() + 2);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-01`;
+})();
+
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 
 /** Opens the date picker, pages forward to the month and clicks the day (date is YYYY-MM-DD). */
@@ -97,7 +105,7 @@ describe('AdminEventsPage', () => {
       Name: 'Jazz Evening',
       Venue: 'Blue Frog, Mumbai',
       Category: 'Concert',
-      Date: '2030-05-01',
+      Date: soon,
       Time: '7:30 pm',
       'Ticket price': '799.50',
       'Seats available': '120',
@@ -109,7 +117,7 @@ describe('AdminEventsPage', () => {
       name: 'Jazz Evening',
       venue: 'Blue Frog, Mumbai',
       category: 'CONCERT',
-      startsAt: new Date('2030-05-01T19:30').toISOString(),
+      startsAt: new Date(`${soon}T19:30`).toISOString(),
       ticketPrice: 799.5,
       seatsAvailable: 120,
     });
@@ -129,7 +137,7 @@ describe('AdminEventsPage', () => {
       'Event code': 'ROCK-1',
       Name: 'Copy',
       Venue: 'Pune',
-      Date: '2030-05-01',
+      Date: soon,
       Time: '7:30 pm',
       'Ticket price': '100',
       'Seats available': '10',
