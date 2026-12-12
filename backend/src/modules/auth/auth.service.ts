@@ -1,5 +1,6 @@
 import bcrypt from 'bcryptjs';
 import { ConflictError, UnauthorizedError } from '../../shared/errors';
+import { isDuplicateKeyError } from '../../shared/mongo';
 import { UserModel, type Role, type UserDocument } from '../users/user.model';
 import type { LoginBody, RegisterBody } from './auth.schemas';
 import { signAccessToken } from './token';
@@ -30,10 +31,6 @@ function normaliseEmail(email: string): string {
 
 function emailTakenError(): ConflictError {
   return new ConflictError('EMAIL_TAKEN', 'An account with this email already exists');
-}
-
-function isDuplicateKeyError(error: unknown): boolean {
-  return typeof error === 'object' && error !== null && (error as { code?: number }).code === 11000;
 }
 
 export async function registerUser(input: RegisterBody): Promise<PublicUser> {
