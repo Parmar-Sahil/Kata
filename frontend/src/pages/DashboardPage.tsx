@@ -144,7 +144,7 @@ function Hero({ firstName }: { firstName: string }) {
       variants={stagger(0.08)}
       initial="hidden"
       animate="show"
-      className="relative isolate overflow-hidden rounded-3xl bg-gradient-to-br from-brand-900 via-brand-700 to-fuchsia-700 px-6 py-10 text-white shadow-xl shadow-brand-900/20 sm:px-10 sm:py-12"
+      className="relative isolate overflow-hidden rounded-3xl bg-gradient-to-br from-brand-900 via-brand-700 to-fuchsia-700 px-6 py-8 text-white shadow-xl shadow-brand-900/20 sm:px-10 sm:py-9"
     >
       {/* Slow-drifting light orbs; MotionConfig turns them off for reduced-motion users. */}
       <motion.div
@@ -163,7 +163,7 @@ function Hero({ firstName }: { firstName: string }) {
       <motion.p variants={fadeUp} className="inline-flex items-center gap-2 rounded-full bg-white/15 px-3 py-1 text-sm font-semibold backdrop-blur">
         <Sparkles size={14} aria-hidden /> Hi {firstName}
       </motion.p>
-      <motion.h1 variants={fadeUp} className="mt-4 max-w-2xl text-4xl font-extrabold tracking-tight text-balance sm:text-5xl">
+      <motion.h1 variants={fadeUp} className="mt-3 max-w-2xl text-3xl font-extrabold tracking-tight text-balance sm:text-5xl">
         Find your next event
       </motion.h1>
       <motion.p variants={fadeUp} className="mt-3 max-w-xl text-base text-white/80 sm:text-lg">
