@@ -1,0 +1,97 @@
+import { screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { ApiError } from '../api/client';
+import { bookingsApi } from '../api/endpoints';
+import { inDays, makeBooking } from '../test/fixtures';
+import { renderWithProviders } from '../test/renderWithProviders';
+import MyBookingsPage from './MyBookingsPage';
+
+vi.mock('../api/endpoints', () => ({ bookingsApi: { mine: vi.fn(), cancel: vi.fn() } }));
+
+const upcoming = makeBooking({
+  id: 'b1',
+  tickets: 2,
+  totalPrice: 2999,
+  canCancel: true,
+  event: { id: 'e1', code: 'ROCK', name: 'Rock Night', venue: 'Mumbai', category: 'CONCERT', startsAt: inDays(5) },
+});
+const past = makeBooking({
+  id: 'b2',
+  canCancel: false,
+  event: { id: 'e2', code: 'OLD', name: 'Old Gig', venue: 'Pune', category: 'CONCERT', startsAt: inDays(-3) },
+});
+const cancelled = makeBooking({
+  id: 'b3',
+  status: 'CANCELLED',
+  cancelledAt: inDays(-1),
+  canCancel: false,
+  event: { id: 'e3', code: 'PLAY', name: 'Hamlet', venue: 'Delhi', category: 'THEATRE', startsAt: inDays(9) },
+});
+
+const rowFor = (name: string) => screen.getByRole('heading', { name }).closest('li')!;
+
+beforeEach(() => {
+  vi.mocked(bookingsApi.mine).mockReset().mockResolvedValue({ bookings: [upcoming, past, cancelled] });
+  vi.mocked(bookingsApi.cancel).mockReset();
+});
+
+describe('MyBookingsPage', () => {
+  it("lists the user's bookings with tickets, total and status", async () => {
+    renderWithProviders(<MyBookingsPage />, { route: '/bookings' });
+
+    const row = (await screen.findByRole('heading', { name: 'Rock Night' })).closest('li')!;
+    expect(within(row).getByText('2 tickets')).toBeInTheDocument();
+    expect(within(row).getByText('₹2,999')).toBeInTheDocument();
+    expect(within(row).getByText('Confirmed')).toBeInTheDocument();
+    expect(within(rowFor('Hamlet')).getByText('Cancelled')).toBeInTheDocument();
+  });
+
+  it('only offers Cancel on bookings that can still be cancelled', async () => {
+    renderWithProviders(<MyBookingsPage />, { route: '/bookings' });
+    await screen.findByRole('heading', { name: 'Rock Night' });
+
+    expect(within(rowFor('Rock Night')).getByRole('button', { name: /cancel booking/i })).toBeEnabled();
+    expect(within(rowFor('Old Gig')).queryByRole('button', { name: /cancel booking/i })).toBeNull();
+    expect(within(rowFor('Hamlet')).queryByRole('button', { name: /cancel booking/i })).toBeNull();
+  });
+
+  it('cancels after confirmation and shows the booking as cancelled', async () => {
+    vi.mocked(bookingsApi.cancel).mockResolvedValue({
+      booking: { ...upcoming, status: 'CANCELLED', canCancel: false, cancelledAt: new Date().toISOString() },
+    });
+    renderWithProviders(<MyBookingsPage />, { route: '/bookings' });
+    await screen.findByRole('heading', { name: 'Rock Night' });
+
+    await userEvent.click(within(rowFor('Rock Night')).getByRole('button', { name: /cancel booking/i }));
+    const dialog = screen.getByRole('dialog', { name: /cancel this booking/i });
+    await userEvent.click(within(dialog).getByRole('button', { name: /yes, cancel/i }));
+
+    expect(bookingsApi.cancel).toHaveBeenCalledWith('b1');
+    expect(await within(rowFor('Rock Night')).findByText('Cancelled')).toBeInTheDocument();
+    expect(within(rowFor('Rock Night')).queryByRole('button', { name: /cancel booking/i })).toBeNull();
+    expect(screen.getByText(/booking cancelled/i)).toBeInTheDocument();
+  });
+
+  it('keeps the booking and shows why if cancelling fails', async () => {
+    vi.mocked(bookingsApi.cancel).mockRejectedValue(
+      new ApiError(409, 'EVENT_ALREADY_STARTED', 'Bookings cannot be cancelled after the event has started'),
+    );
+    renderWithProviders(<MyBookingsPage />, { route: '/bookings' });
+    await screen.findByRole('heading', { name: 'Rock Night' });
+
+    await userEvent.click(within(rowFor('Rock Night')).getByRole('button', { name: /cancel booking/i }));
+    await userEvent.click(screen.getByRole('button', { name: /yes, cancel/i }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(/cannot be cancelled after the event has started/i);
+    expect(within(rowFor('Rock Night')).getByText('Confirmed')).toBeInTheDocument();
+  });
+
+  it('shows an empty state with a link to browse events', async () => {
+    vi.mocked(bookingsApi.mine).mockResolvedValue({ bookings: [] });
+    renderWithProviders(<MyBookingsPage />, { route: '/bookings' });
+
+    expect(await screen.findByText(/no bookings yet/i)).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /browse events/i })).toHaveAttribute('href', '/');
+  });
+});
