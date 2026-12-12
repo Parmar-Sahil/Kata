@@ -33,7 +33,8 @@ describe('DashboardPage', () => {
     await screen.findByRole('heading', { name: 'Rock Night' });
 
     await userEvent.type(screen.getByLabelText(/search events/i), 'react');
-    await userEvent.selectOptions(screen.getByLabelText(/category/i), 'CONFERENCE');
+    await userEvent.click(screen.getByRole('combobox', { name: /category/i }));
+    await userEvent.click(screen.getByRole('option', { name: 'Conference' }));
     await userEvent.type(screen.getByLabelText(/max price/i), '5000');
     await userEvent.click(screen.getByRole('button', { name: /^search$/i }));
 
@@ -90,7 +91,7 @@ describe('DashboardPage', () => {
       expect(eventsApi.search).toHaveBeenCalledWith(expect.objectContaining({ category: 'CONFERENCE' })),
     );
     expect(within(chips).getByRole('button', { name: 'Conference' })).toHaveAttribute('aria-pressed', 'true');
-    expect(screen.getByLabelText(/category/i)).toHaveValue('CONFERENCE');
+    expect(screen.getByRole('combobox', { name: /category/i })).toHaveTextContent('Conference');
 
     await userEvent.click(within(chips).getByRole('button', { name: 'All' }));
 
@@ -104,5 +105,40 @@ describe('DashboardPage', () => {
 
     expect(screen.getByRole('status', { name: /loading events/i })).toBeInTheDocument();
     expect(screen.getAllByTestId('event-skeleton').length).toBeGreaterThan(0);
+  });
+});
+describe('DashboardPage search timing', () => {
+  it('searches by itself shortly after the user stops typing', async () => {
+    vi.mocked(eventsApi.search).mockResolvedValue({ events: [conf] });
+    renderWithProviders(<DashboardPage />);
+    await screen.findByRole('heading', { name: 'Rock Night' });
+
+    await userEvent.type(screen.getByLabelText(/search events/i), 'react');
+
+    await waitFor(() => expect(eventsApi.search).toHaveBeenCalledTimes(1));
+    expect(eventsApi.search).toHaveBeenCalledWith(expect.objectContaining({ name: 'react' }));
+    expect(await screen.findByText('Search results')).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'Rock Night' })).not.toBeInTheDocument();
+  });
+
+  it('shows the latest search even if an older, slower one finishes last', async () => {
+    let finishSlow: (value: { events: (typeof rock)[] }) => void = () => {};
+    vi.mocked(eventsApi.search)
+      .mockImplementationOnce(() => new Promise((resolve) => (finishSlow = resolve)))
+      .mockResolvedValueOnce({ events: [conf] });
+    renderWithProviders(<DashboardPage />);
+    await screen.findByRole('heading', { name: 'Rock Night' });
+    const box = screen.getByLabelText(/search events/i);
+
+    await userEvent.type(box, 'rock{Enter}');
+    await userEvent.clear(box);
+    await userEvent.type(box, 'react{Enter}');
+    expect(await screen.findByRole('heading', { name: 'React Conf' })).toBeInTheDocument();
+
+    finishSlow({ events: [rock] });
+
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(screen.queryByRole('heading', { name: 'Rock Night' })).not.toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'React Conf' })).toBeInTheDocument();
   });
 });

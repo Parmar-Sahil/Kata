@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
@@ -56,7 +56,7 @@ describe('SearchFilters validation', () => {
     await search();
 
     expect(screen.queryByText('Max price must be at least the min price')).not.toBeInTheDocument();
-    expect(onSearch).toHaveBeenCalledTimes(1);
+    expect(onSearch).toHaveBeenCalled();
   });
 });
 
@@ -91,5 +91,35 @@ describe('SearchFilters past dates', () => {
     await search();
 
     expect(onSearch).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('SearchFilters automatic search', () => {
+  it('searches once, on its own, after typing stops', async () => {
+    const { onSearch } = renderFilters({});
+
+    await userEvent.type(screen.getByLabelText(/search events/i), 'rock');
+    expect(onSearch).not.toHaveBeenCalled();
+
+    await waitFor(() => expect(onSearch).toHaveBeenCalledTimes(1));
+    expect(onSearch).toHaveBeenCalledWith(expect.objectContaining({ name: 'rock' }));
+  });
+
+  it('searches straight away when a category is picked', async () => {
+    const { onSearch } = renderFilters({});
+
+    await userEvent.click(screen.getByRole('combobox', { name: /category/i }));
+    await userEvent.click(screen.getByRole('option', { name: 'Sports' }));
+
+    expect(onSearch).toHaveBeenCalledWith(expect.objectContaining({ category: 'SPORTS' }));
+  });
+
+  it('does not search an impossible range on its own, and says why', async () => {
+    const { onSearch } = renderFilters({ minPrice: '500' });
+
+    await userEvent.type(screen.getByLabelText(/max price/i), '100');
+
+    expect(await screen.findByText('Max price must be at least the min price')).toBeInTheDocument();
+    expect(onSearch).not.toHaveBeenCalled();
   });
 });
