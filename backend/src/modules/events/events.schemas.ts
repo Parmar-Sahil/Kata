@@ -56,6 +56,16 @@ export const createEventSchema = z.object(eventFields);
 
 export type CreateEventBody = z.infer<typeof createEventSchema>;
 
+// Same rules as create, but every field is optional (partial update).
+export const updateEventSchema = z
+  .object(eventFields)
+  .partial()
+  .refine((body) => Object.keys(body).length > 0, {
+    message: 'Send at least one field to update',
+  });
+
+export type UpdateEventBody = z.infer<typeof updateEventSchema>;
+
 const optionalSearchText = z.string().trim().max(120).optional();
 const optionalQueryPrice = z.coerce
   .number({ error: 'Price must be a number' })

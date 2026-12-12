@@ -1,9 +1,9 @@
-import { ConflictError } from '../../shared/errors';
-import { isDuplicateKeyError } from '../../shared/mongo';
+import { ConflictError, NotFoundError } from '../../shared/errors';
+import { assertValidId, isDuplicateKeyError } from '../../shared/mongo';
 import { paiseToRupees, rupeesToPaise } from '../../shared/money';
 import { EventModel, type Category, type Event, type EventDocument } from './event.model';
 import type { QueryFilter } from 'mongoose';
-import type { CreateEventBody, SearchEventsQuery } from './events.schemas';
+import type { CreateEventBody, SearchEventsQuery, UpdateEventBody } from './events.schemas';
 
 export interface EventDto {
   id: string;
@@ -33,6 +33,28 @@ function duplicateCodeError(code: string): ConflictError {
   return new ConflictError('DUPLICATE_EVENT_CODE', `An event with code ${code} already exists`);
 }
 
+export function eventNotFoundError(): NotFoundError {
+  return new NotFoundError('Event not found', 'EVENT_NOT_FOUND');
+}
+
+/** Loads an event or throws 404 (also for malformed ids). */
+export async function findEventOrThrow(id: string): Promise<EventDocument> {
+  assertValidId(id, eventNotFoundError);
+  const event = await EventModel.findById(id);
+  if (!event) throw eventNotFoundError();
+  return event;
+}
+
+async function saveRejectingDuplicateCode(event: EventDocument): Promise<EventDto> {
+  try {
+    await event.save();
+    return toEventDto(event);
+  } catch (error) {
+    if (isDuplicateKeyError(error)) throw duplicateCodeError(event.code);
+    throw error;
+  }
+}
+
 export async function createEvent(input: CreateEventBody): Promise<EventDto> {
   const { ticketPrice, ...rest } = input;
 
@@ -40,14 +62,28 @@ export async function createEvent(input: CreateEventBody): Promise<EventDto> {
     throw duplicateCodeError(input.code);
   }
 
-  try {
-    const event = await EventModel.create({ ...rest, ticketPricePaise: rupeesToPaise(ticketPrice) });
-    return toEventDto(event);
-  } catch (error) {
-    // The unique index is the final guard if two admins create the same code at once.
-    if (isDuplicateKeyError(error)) throw duplicateCodeError(input.code);
-    throw error;
+  // The unique index is the final guard if two admins save the same code at once.
+  return saveRejectingDuplicateCode(
+    new EventModel({ ...rest, ticketPricePaise: rupeesToPaise(ticketPrice) }),
+  );
+}
+
+export async function updateEvent(id: string, input: UpdateEventBody): Promise<EventDto> {
+  const event = await findEventOrThrow(id);
+  const { ticketPrice, ...rest } = input;
+
+  if (input.code && (await EventModel.exists({ code: input.code, _id: { $ne: event._id } }))) {
+    throw duplicateCodeError(input.code);
   }
+
+  event.set(rest);
+  if (ticketPrice !== undefined) event.ticketPricePaise = rupeesToPaise(ticketPrice);
+  return saveRejectingDuplicateCode(event);
+}
+
+export async function deleteEvent(id: string): Promise<void> {
+  const event = await findEventOrThrow(id);
+  await event.deleteOne();
 }
 
 function escapeRegex(text: string): string {

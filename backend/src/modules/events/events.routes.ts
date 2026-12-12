@@ -3,7 +3,7 @@ import { authenticate } from '../../middleware/authenticate';
 import { requireAdmin } from '../../middleware/requireAdmin';
 import { validateBody, validateQuery } from '../../middleware/validate';
 import * as eventsController from './events.controller';
-import { createEventSchema, searchEventsSchema } from './events.schemas';
+import { createEventSchema, searchEventsSchema, updateEventSchema } from './events.schemas';
 
 export const eventsRouter = Router();
 
@@ -14,3 +14,5 @@ eventsRouter.get('/', eventsController.listUpcoming);
 // Registered before any '/:id' route so "search" is never mistaken for an id.
 eventsRouter.get('/search', validateQuery(searchEventsSchema), eventsController.search);
 eventsRouter.post('/', requireAdmin, validateBody(createEventSchema), eventsController.create);
+eventsRouter.put('/:id', requireAdmin, validateBody(updateEventSchema), eventsController.update);
+eventsRouter.delete('/:id', requireAdmin, eventsController.remove);
