@@ -1,4 +1,4 @@
-import { screen, within } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ApiError } from '../api/client';
@@ -93,5 +93,31 @@ describe('MyBookingsPage', () => {
 
     expect(await screen.findByText(/no bookings yet/i)).toBeInTheDocument();
     expect(screen.getByRole('link', { name: /browse events/i })).toHaveAttribute('href', '/');
+  });
+
+  it('filters bookings with Upcoming, Past and Cancelled tabs that show counts', async () => {
+    renderWithProviders(<MyBookingsPage />, { route: '/bookings' });
+    await screen.findByRole('heading', { name: 'Rock Night' });
+    const tabs = screen.getByRole('tablist', { name: /filter bookings/i });
+
+    expect(within(tabs).getByRole('tab', { name: /all/i })).toHaveAttribute('aria-selected', 'true');
+    expect(within(tabs).getByRole('tab', { name: /all/i })).toHaveTextContent('3');
+
+    const showsOnly = async (visible: string) => {
+      for (const name of ['Rock Night', 'Old Gig', 'Hamlet']) {
+        if (name === visible) expect(screen.getByRole('heading', { name })).toBeInTheDocument();
+        else await waitFor(() => expect(screen.queryByRole('heading', { name })).not.toBeInTheDocument());
+      }
+    };
+
+    await userEvent.click(within(tabs).getByRole('tab', { name: /upcoming/i }));
+    expect(within(tabs).getByRole('tab', { name: /upcoming/i })).toHaveAttribute('aria-selected', 'true');
+    await showsOnly('Rock Night');
+
+    await userEvent.click(within(tabs).getByRole('tab', { name: /past/i }));
+    await showsOnly('Old Gig');
+
+    await userEvent.click(within(tabs).getByRole('tab', { name: /cancelled/i }));
+    await showsOnly('Hamlet');
   });
 });
