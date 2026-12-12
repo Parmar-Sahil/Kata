@@ -84,6 +84,8 @@ export function BookDialog({ event, onBooked, onClose }: BookDialogProps) {
             value={ticketsText}
             onChange={(e) => setTicketsText(e.target.value)}
             onBlur={() => setTickets(tickets)}
+            // Selected on focus, so typing a number replaces the count instead of appending to it.
+            onFocus={(e) => e.target.select()}
             className="input w-16 text-center font-semibold"
           />
           <button
