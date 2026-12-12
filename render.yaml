@@ -1,0 +1,29 @@
+# Render Blueprint for the API. In Render: New > Blueprint > pick this repo.
+# Secrets marked `sync: false` are typed into the Render dashboard, never committed.
+services:
+  - type: web
+    name: showtime-api
+    runtime: node
+    plan: free
+    rootDir: backend
+    # --include=dev because TypeScript is a dev dependency needed for the build.
+    buildCommand: npm ci --include=dev && npm run build
+    startCommand: npm start
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: NODE_ENV
+        value: production
+      # Skip downloading the test-only MongoDB binary during deploys.
+      - key: MONGOMS_DISABLE_POSTINSTALL
+        value: "1"
+      - key: MONGODB_URI
+        sync: false
+      - key: JWT_SECRET
+        generateValue: true
+      - key: JWT_EXPIRES_IN
+        value: 1d
+      # The deployed frontend URL, e.g. https://showtime-kata.vercel.app
+      - key: CORS_ORIGIN
+        sync: false
