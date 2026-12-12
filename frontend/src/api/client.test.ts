@@ -11,6 +11,16 @@ function mockFetch(status: number, body: unknown) {
   return fetchMock;
 }
 
+/** Resolves with the error a request rejected with (fails the test if it resolved). */
+function rejectionOf(promise: Promise<unknown>): Promise<ApiError> {
+  return promise.then(
+    () => {
+      throw new Error('Expected the request to fail');
+    },
+    (error: ApiError) => error,
+  );
+}
+
 afterEach(() => {
   vi.unstubAllGlobals();
   setUnauthorizedHandler(null);
@@ -47,7 +57,7 @@ describe('apiRequest', () => {
       error: { code: 'NOT_ENOUGH_SEATS', message: 'Only 2 seats left', details: undefined },
     });
 
-    const error = await apiRequest('/events/1/book', { method: 'POST', body: {} }).catch((e) => e);
+    const error = await rejectionOf(apiRequest('/events/1/book', { method: 'POST', body: {} }));
 
     expect(error).toBeInstanceOf(ApiError);
     expect(error).toMatchObject({ status: 409, code: 'NOT_ENOUGH_SEATS', message: 'Only 2 seats left' });
@@ -62,9 +72,7 @@ describe('apiRequest', () => {
       },
     });
 
-    const error: ApiError = await apiRequest('/auth/register', { method: 'POST', body: {} }).catch(
-      (e) => e,
-    );
+    const error = await rejectionOf(apiRequest('/auth/register', { method: 'POST', body: {} }));
 
     expect(error.fieldErrors).toEqual({ email: 'Enter a valid email address' });
   });
@@ -91,7 +99,7 @@ describe('apiRequest', () => {
   it('turns a network failure into a friendly ApiError', async () => {
     vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new TypeError('Failed to fetch')));
 
-    const error = await apiRequest('/events').catch((e) => e);
+    const error = await rejectionOf(apiRequest('/events'));
 
     expect(error).toBeInstanceOf(ApiError);
     expect(error.code).toBe('NETWORK_ERROR');
