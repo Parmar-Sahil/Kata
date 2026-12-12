@@ -142,3 +142,39 @@ describe('BookDialog keyboard entry', () => {
     expect(input).toHaveValue(4);
   });
 });
+
+describe('BookDialog limit while typing', () => {
+  it('never shows more than 10 in the box and explains the per-booking cap', async () => {
+    renderDialog(50);
+    const input = screen.getByLabelText(/number of tickets/i);
+
+    await userEvent.keyboard('455');
+
+    expect(input).toHaveValue(10);
+    expect(screen.getByText('You can book at most 10 tickets at a time')).toBeInTheDocument();
+    expect(screen.getByTestId('total')).toHaveTextContent('₹5,000');
+    expect(screen.getByRole('button', { name: /confirm booking/i })).toBeEnabled();
+  });
+
+  it('stops at the seats left when fewer than 10 remain', async () => {
+    renderDialog(3);
+    const input = screen.getByLabelText(/number of tickets/i);
+
+    await userEvent.keyboard('7');
+
+    expect(input).toHaveValue(3);
+    expect(screen.getByText('Only 3 seats left')).toBeInTheDocument();
+  });
+
+  it('clears the message once the number is back in range', async () => {
+    renderDialog(50);
+    const input = screen.getByLabelText(/number of tickets/i);
+    await userEvent.keyboard('99');
+
+    await userEvent.clear(input);
+    await userEvent.type(input, '4');
+
+    expect(input).toHaveValue(4);
+    expect(screen.queryByText('You can book at most 10 tickets at a time')).not.toBeInTheDocument();
+  });
+});
