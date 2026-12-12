@@ -77,4 +77,32 @@ describe('DashboardPage', () => {
 
     expect(await screen.findByRole('alert')).toHaveTextContent(/could not load events/i);
   });
+
+  it('filters by category with one tap on a chip, and "All" resets it', async () => {
+    vi.mocked(eventsApi.search).mockResolvedValue({ events: [conf] });
+    renderWithProviders(<DashboardPage />);
+    await screen.findByRole('heading', { name: 'Rock Night' });
+    const chips = screen.getByRole('group', { name: /quick filters/i });
+
+    await userEvent.click(within(chips).getByRole('button', { name: 'Conference' }));
+
+    await waitFor(() =>
+      expect(eventsApi.search).toHaveBeenCalledWith(expect.objectContaining({ category: 'CONFERENCE' })),
+    );
+    expect(within(chips).getByRole('button', { name: 'Conference' })).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByLabelText(/category/i)).toHaveValue('CONFERENCE');
+
+    await userEvent.click(within(chips).getByRole('button', { name: 'All' }));
+
+    await waitFor(() => expect(eventsApi.listUpcoming).toHaveBeenCalledTimes(2));
+    expect(within(chips).getByRole('button', { name: 'All' })).toHaveAttribute('aria-pressed', 'true');
+  });
+
+  it('shows skeleton cards while events are loading', () => {
+    vi.mocked(eventsApi.listUpcoming).mockReturnValue(new Promise(() => {}));
+    renderWithProviders(<DashboardPage />);
+
+    expect(screen.getByRole('status', { name: /loading events/i })).toBeInTheDocument();
+    expect(screen.getAllByTestId('event-skeleton').length).toBeGreaterThan(0);
+  });
 });
