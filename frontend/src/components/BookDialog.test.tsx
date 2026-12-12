@@ -130,3 +130,15 @@ describe('BookDialog ticket input', () => {
     expect(screen.getByRole('button', { name: /confirm booking/i })).toBeDisabled();
   });
 });
+
+describe('BookDialog keyboard entry', () => {
+  it('replaces the starting 1 when the user just types a number after opening', async () => {
+    renderDialog(40);
+    const input = screen.getByLabelText(/number of tickets/i);
+    expect(input).toHaveFocus();
+
+    await userEvent.keyboard('4');
+
+    expect(input).toHaveValue(4);
+  });
+});
