@@ -1,11 +1,14 @@
 import { useState, type FormEvent } from 'react';
 import { ApiError } from '../api/client';
-import { CATEGORIES, type Category, type EventInput, type EventItem } from '../api/types';
-import { CATEGORY_STYLES } from '../utils/categories';
+import type { Category, EventInput, EventItem } from '../api/types';
+import { categorySelectOptions, timeSelectOptions } from '../utils/categoryOptions';
 import { formatPrice, toDateTimeLocalValue } from '../utils/format';
 import { LIMITS } from '../utils/limits';
 import { compactErrors, requiredError, type FieldErrors } from '../utils/validation';
+import { DatePicker } from './DatePicker';
 import { Modal } from './Modal';
+import { localToday } from './SearchFilters';
+import { Select } from './Select';
 import { ErrorAlert, TextField } from './ui';
 
 type Field = keyof EventInput;
@@ -24,6 +27,17 @@ const CODE_PATTERN = /^[A-Za-z0-9-]+$/;
 
 const { eventCodeLength: MAX_CODE_LENGTH, eventTextLength: MAX_TEXT_LENGTH, ticketPrice: MAX_PRICE, seats: MAX_SEATS } =
   LIMITS;
+
+const CATEGORY_OPTIONS = categorySelectOptions();
+
+/** startsAt is kept as "YYYY-MM-DDTHH:mm"; either half may still be empty while the admin picks. */
+function splitStartsAt(startsAt: string): { date: string; time: string } {
+  const [date = '', time = ''] = startsAt.split('T');
+  return { date, time };
+}
+function joinStartsAt(date: string, time: string): string {
+  return date || time ? `${date}T${time}` : '';
+}
 
 const tooLong = (value: string, label: string, max: number) =>
   value.trim().length > max ? `${label} must be at most ${max} characters` : undefined;
@@ -60,7 +74,11 @@ export function validateEventForm(values: FormValues, now = new Date(), initial?
     venue: requiredError(values.venue, 'Venue') ?? tooLong(values.venue, 'Venue', MAX_TEXT_LENGTH),
     startsAt: !values.startsAt
       ? 'Date and time is required'
-      : Number.isNaN(startsAt.getTime())
+      : !splitStartsAt(values.startsAt).time
+        ? 'Pick a start time'
+        : !splitStartsAt(values.startsAt).date
+          ? 'Pick a date'
+          : Number.isNaN(startsAt.getTime())
         ? 'Enter a valid date and time'
         : !dateUnchanged && startsAt.getTime() <= now.getTime()
           ? 'The event must start in the future'
@@ -120,6 +138,9 @@ interface EventFormDialogProps {
 export function EventFormDialog({ event, onSubmit, onClose }: EventFormDialogProps) {
   const [initial] = useState<FormValues>(() => initialValues(event));
   const [values, setValues] = useState<FormValues>(initial);
+  const { date, time } = splitStartsAt(values.startsAt);
+  // 30-minute steps, keeping an edited event's own time even if it's off the grid.
+  const [timeOptions] = useState(() => timeSelectOptions(splitStartsAt(initial.startsAt).time));
   const [errors, setErrors] = useState<FieldErrors<Field>>({});
   const [formError, setFormError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
@@ -174,18 +195,12 @@ export function EventFormDialog({ event, onSubmit, onClose }: EventFormDialogPro
             <label htmlFor="category" className="label">
               Category
             </label>
-            <select
+            <Select
               id="category"
-              className="input"
               value={values.category}
-              onChange={(e) => set('category')(e.target.value)}
-            >
-              {CATEGORIES.map((category) => (
-                <option key={category} value={category}>
-                  {CATEGORY_STYLES[category].label}
-                </option>
-              ))}
-            </select>
+              options={CATEGORY_OPTIONS}
+              onChange={(next) => set('category')(next)}
+            />
           </div>
         </div>
         <TextField
@@ -202,14 +217,43 @@ export function EventFormDialog({ event, onSubmit, onClose }: EventFormDialogPro
           onChange={(e) => set('venue')(e.target.value)}
           error={errors.venue}
         />
-        <TextField
-          label="Date and time"
-          name="startsAt"
-          type="datetime-local"
-          value={values.startsAt}
-          onChange={(e) => set('startsAt')(e.target.value)}
-          error={errors.startsAt}
-        />
+        <div>
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <label htmlFor="startsAt-date" className="label">
+                Date
+              </label>
+              <DatePicker
+                id="startsAt-date"
+                min={localToday()}
+                placeholder="Pick a date"
+                value={date}
+                onChange={(next) => set('startsAt')(joinStartsAt(next, time))}
+                invalid={Boolean(errors.startsAt)}
+                describedBy={errors.startsAt ? 'startsAt-message' : undefined}
+              />
+            </div>
+            <div>
+              <label htmlFor="startsAt-time" className="label">
+                Time
+              </label>
+              <Select
+                id="startsAt-time"
+                placeholder="Pick a time"
+                value={time}
+                options={timeOptions}
+                onChange={(next) => set('startsAt')(joinStartsAt(date, next))}
+                invalid={Boolean(errors.startsAt)}
+                describedBy={errors.startsAt ? 'startsAt-message' : undefined}
+              />
+            </div>
+          </div>
+          {errors.startsAt && (
+            <p id="startsAt-message" className="mt-1.5 text-xs font-medium text-rose-600">
+              {errors.startsAt}
+            </p>
+          )}
+        </div>
         <div className="grid grid-cols-2 gap-3">
           <TextField
             label="Ticket price (₹)"

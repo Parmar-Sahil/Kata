@@ -1,6 +1,6 @@
 import { Check, ChevronDown } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
-import { useCallback, useId, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
+import { useCallback, useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { useAnchoredPosition, useOutsidePress } from './popover';
 
@@ -19,6 +19,8 @@ interface SelectProps {
   invalid?: boolean;
   describedBy?: string;
   className?: string;
+  /** Shown when no option matches `value`. */
+  placeholder?: string;
 }
 
 /**
@@ -26,25 +28,37 @@ interface SelectProps {
  * focus stays on the button, the highlighted option is announced via aria-activedescendant.
  * Keys: ArrowUp/Down, Home/End, Enter/Space to pick, Escape or Tab to close, letters to jump.
  */
-export function Select({ id, value, options, onChange, invalid, describedBy, className = '' }: SelectProps) {
+export function Select({
+  id,
+  value,
+  options,
+  onChange,
+  invalid,
+  describedBy,
+  className = '',
+  placeholder = 'Select…',
+}: SelectProps) {
   const listId = useId();
   const triggerRef = useRef<HTMLButtonElement>(null);
   const listRef = useRef<HTMLUListElement>(null);
   const [open, setOpen] = useState(false);
-  const selectedIndex = Math.max(
-    options.findIndex((option) => option.value === value),
-    0,
-  );
-  const [active, setActive] = useState(selectedIndex);
+  const selectedIndex = options.findIndex((option) => option.value === value);
+  const [active, setActive] = useState(Math.max(selectedIndex, 0));
   const style = useAnchoredPosition(open, triggerRef, listRef, { matchWidth: true });
 
   const close = useCallback(() => setOpen(false), []);
   useOutsidePress(open, [triggerRef, listRef], close);
 
   function openList() {
-    setActive(selectedIndex);
+    setActive(Math.max(selectedIndex, 0));
     setOpen(true);
   }
+
+  // Bring the highlighted option into view in long lists (e.g. times).
+  useEffect(() => {
+    if (!open) return;
+    document.getElementById(`${listId}-${active}`)?.scrollIntoView?.({ block: 'nearest' });
+  }, [open, active, listId]);
 
   function pick(index: number) {
     const option = options[index];
@@ -105,7 +119,7 @@ export function Select({ id, value, options, onChange, invalid, describedBy, cla
     }
   }
 
-  const selected = options[selectedIndex];
+  const selected = selectedIndex >= 0 ? options[selectedIndex] : undefined;
 
   return (
     <>
@@ -128,7 +142,7 @@ export function Select({ id, value, options, onChange, invalid, describedBy, cla
       >
         <span className="flex min-w-0 items-center gap-2 truncate">
           {selected?.icon}
-          <span className="truncate">{selected?.label}</span>
+          <span className={`truncate ${selected ? '' : 'text-slate-400'}`}>{selected?.label ?? placeholder}</span>
         </span>
         <ChevronDown
           size={16}
