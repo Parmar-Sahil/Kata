@@ -1,14 +1,16 @@
 import { CalendarDays, LayoutDashboard, LogOut, Ticket } from 'lucide-react';
+import { motion } from 'motion/react';
 import { Link, NavLink, useNavigate } from 'react-router';
 import { useAuth } from '../context/AuthContext';
+import { spring } from '../utils/motion';
 
 const linkClass = ({ isActive }: { isActive: boolean }) =>
-  `inline-flex items-center gap-2 rounded-xl px-3 py-2 text-sm font-semibold transition ${
-    isActive ? 'bg-brand-50 text-brand-700' : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
+  `relative inline-flex items-center gap-2 rounded-xl px-3 py-2 text-sm font-semibold transition-colors ${
+    isActive ? 'text-brand-700' : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
   }`;
 
 const mobileLinkClass = ({ isActive }: { isActive: boolean }) =>
-  `flex flex-1 flex-col items-center gap-0.5 py-2 text-[11px] font-semibold ${
+  `relative flex flex-1 flex-col items-center gap-0.5 py-2.5 text-[11px] font-semibold transition-colors ${
     isActive ? 'text-brand-700' : 'text-slate-500'
   }`;
 
@@ -30,7 +32,7 @@ export function Navbar() {
 
   return (
     <>
-      <header className="sticky top-0 z-30 border-b border-slate-200/70 bg-white/80 backdrop-blur">
+      <header className="sticky top-0 z-30 border-b border-slate-200/70 bg-white/75 backdrop-blur-xl backdrop-saturate-150">
         <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-4 sm:px-6">
           <Link to="/" className="flex items-center gap-2 text-lg font-extrabold text-slate-900">
             <span className="grid h-9 w-9 place-items-center rounded-xl bg-brand-600 text-white shadow-sm shadow-brand-600/30">
@@ -39,10 +41,18 @@ export function Navbar() {
             Showtime
           </Link>
 
-          <nav className="hidden items-center gap-1 md:flex" aria-label="Main">
+          <nav className="isolate hidden items-center gap-1 md:flex" aria-label="Main">
             {links.map(({ to, label, icon: Icon, end }) => (
               <NavLink key={to} to={to} end={end} className={linkClass}>
-                <Icon size={16} /> {label}
+                {({ isActive }) => (
+                  <>
+                    {/* One shared pill that glides between links (layoutId). */}
+                    {isActive && (
+                      <motion.span layoutId="nav-pill" className="absolute inset-0 -z-10 rounded-xl bg-brand-50" transition={spring} />
+                    )}
+                    <Icon size={16} aria-hidden /> {label}
+                  </>
+                )}
               </NavLink>
             ))}
           </nav>
@@ -69,7 +79,17 @@ export function Navbar() {
       >
         {links.map(({ to, label, icon: Icon, end }) => (
           <NavLink key={to} to={to} end={end} className={mobileLinkClass}>
-            <Icon size={20} /> {label}
+            {({ isActive }) => (
+              <>
+                {isActive && (
+                  <motion.span layoutId="mobile-nav-bar" className="absolute inset-x-6 top-0 h-0.5 rounded-full bg-brand-600" transition={spring} />
+                )}
+                <motion.span animate={{ scale: isActive ? 1.12 : 1 }} transition={spring}>
+                  <Icon size={20} aria-hidden />
+                </motion.span>
+                {label}
+              </>
+            )}
           </NavLink>
         ))}
       </nav>
