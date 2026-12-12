@@ -22,16 +22,36 @@ const clamp = (value: number, min: number, max: number) => Math.min(Math.max(val
 
 export function BookDialog({ event, onBooked, onClose }: BookDialogProps) {
   const maxTickets = Math.min(event.seatsAvailable, MAX_TICKETS_PER_BOOKING);
-  // The box keeps whatever is typed (even empty) so the number can be replaced;
-  // it is tidied into range when the box loses focus.
+  // The box may be empty while the user retypes (tidied to 1 on blur), but it never
+  // holds more than the limit: bigger numbers snap to the max and say why.
   const [ticketsText, setTicketsText] = useState('1');
+  const [limitHit, setLimitHit] = useState(false);
+  const limitMessage =
+    event.seatsAvailable < MAX_TICKETS_PER_BOOKING
+      ? `Only ${event.seatsAvailable} ${event.seatsAvailable === 1 ? 'seat' : 'seats'} left`
+      : `You can book at most ${MAX_TICKETS_PER_BOOKING} tickets at a time`;
+
+  function typeTickets(raw: string) {
+    if (raw === '') {
+      setTicketsText('');
+      setLimitHit(false);
+      return;
+    }
+    if (!/^\d+$/.test(raw)) return; // digits only: no minus signs, decimals or exponents
+    const count = Number(raw);
+    setLimitHit(count > maxTickets);
+    setTicketsText(String(Math.min(count, maxTickets)));
+  }
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
   const typed = Number(ticketsText);
   const validCount = ticketsText.trim() !== '' && Number.isInteger(typed) && typed >= 1 && typed <= maxTickets;
   const tickets = validCount ? typed : clamp(Math.floor(typed) || 1, 1, maxTickets);
-  const setTickets = (next: number) => setTicketsText(String(clamp(next, 1, maxTickets)));
+  const setTickets = (next: number) => {
+    setLimitHit(false);
+    setTicketsText(String(clamp(next, 1, maxTickets)));
+  };
 
   const total = event.ticketPrice * tickets;
 
@@ -82,7 +102,8 @@ export function BookDialog({ event, onBooked, onClose }: BookDialogProps) {
             step={1}
             inputMode="numeric"
             value={ticketsText}
-            onChange={(e) => setTicketsText(e.target.value)}
+            onChange={(e) => typeTickets(e.target.value)}
+            aria-describedby={limitHit ? 'tickets-limit' : undefined}
             onBlur={() => setTickets(tickets)}
             // Selected on focus, so typing a number replaces the count instead of appending to it.
             onFocus={(e) => e.target.select()}
@@ -99,6 +120,12 @@ export function BookDialog({ event, onBooked, onClose }: BookDialogProps) {
           </button>
         </div>
       </div>
+
+      {limitHit && (
+        <p id="tickets-limit" role="status" className="mt-2 text-right text-xs font-medium text-amber-700">
+          {limitMessage}
+        </p>
+      )}
 
       <div className="mt-5 flex items-center justify-between border-t border-dashed border-slate-200 pt-4">
         <span className="text-sm text-slate-500">
