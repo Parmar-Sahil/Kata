@@ -59,3 +59,37 @@ describe('SearchFilters validation', () => {
     expect(onSearch).toHaveBeenCalledTimes(1);
   });
 });
+
+const localDay = (offsetDays: number) => {
+  const d = new Date();
+  d.setDate(d.getDate() + offsetDays);
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+};
+
+describe('SearchFilters past dates', () => {
+  it('does not offer days before today in the date pickers', () => {
+    renderFilters({});
+
+    expect(screen.getByLabelText(/^from$/i)).toHaveAttribute('min', localDay(0));
+    expect(screen.getByLabelText(/^to$/i)).toHaveAttribute('min', localDay(0));
+  });
+
+  it('explains that past dates have no events instead of searching', async () => {
+    const { onSearch } = renderFilters({ from: localDay(-8), to: localDay(-2) });
+
+    await search();
+
+    expect(screen.getByText('Only upcoming events are listed. Pick today or later.')).toBeInTheDocument();
+    expect(screen.getByLabelText(/^from$/i)).toHaveAttribute('aria-invalid', 'true');
+    expect(onSearch).not.toHaveBeenCalled();
+  });
+
+  it('accepts today as the start date', async () => {
+    const { onSearch } = renderFilters({ from: localDay(0), to: localDay(5) });
+
+    await search();
+
+    expect(onSearch).toHaveBeenCalledTimes(1);
+  });
+});
