@@ -39,4 +39,26 @@ describe('POST /api/auth/register', () => {
     expect(stored?.passwordHash).not.toBe('secret123');
     expect(await bcrypt.compare('secret123', stored!.passwordHash)).toBe(true);
   });
+
+  it('rejects an email that is already registered with 409', async () => {
+    await request(app).post('/api/auth/register').send(validUser);
+
+    const response = await request(app).post('/api/auth/register').send(validUser);
+
+    expect(response.status).toBe(409);
+    expect(response.body.error).toMatchObject({
+      code: 'EMAIL_TAKEN',
+      message: expect.any(String),
+    });
+  });
+
+  it('treats emails case-insensitively when checking for duplicates', async () => {
+    await request(app).post('/api/auth/register').send(validUser);
+
+    const response = await request(app)
+      .post('/api/auth/register')
+      .send({ ...validUser, email: '  ASHA@Example.com ' });
+
+    expect(response.status).toBe(409);
+  });
 });
