@@ -1,6 +1,6 @@
 # Development prompts, phase by phase
 
-These are my prompts rewritten in order, one per phase, so the flow is easy to follow next to the commit history. The exact wording I typed, with the assistant's replies, is in [chat-export.md](chat-export.md).
+These are my prompts rewritten in order, one per phase, so the flow is easy to follow next to the commit history. The prompts as I actually typed them, with times, are in [prompt-log.md](prompt-log.md).
 
 ## 1. Plan and set up
 

@@ -1,6 +1,6 @@
 # Prompt log
 
-Each prompt I typed (see [chat-export.md](chat-export.md)) mapped to the commits it produced. Times are IST on 12 Dec 2026.
+Each prompt as I typed it (shortened where long), mapped to the commits it produced. Times are IST on 12 Dec 2026.
 
 | # | Time | My prompt (short) | What happened | Commits |
 |---|---|---|---|---|

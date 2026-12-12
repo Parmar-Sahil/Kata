@@ -250,10 +250,10 @@ The commit history shows this rhythm from the health check through auth, events,
 
 ## My AI Usage
 
-**Tool:** Aside, an AI browser agent running Anthropic's Claude. I used it as a pair programmer for the whole kata, from reading the brief to deploying.
+**Tool:** Aside, an AI browser agent running Anthropic's Claude. I used it as a pair programmer for the whole kata, from planning to deploying.
 
 **How I worked with it** ([prompts/development-prompts.md](prompts/development-prompts.md) lists my prompts phase by phase with their commits):
-- **Plan first.** Before any code I asked for a complete plan "with proper planning like how to commit and push, TDD of each step". That gave the phases, a test list per feature and the commit rules: a red commit, a green commit, a refactor when needed, Conventional Commit messages, and a push after each phase.
+- **Plan first.** Before any code I asked for a complete plan covering TDD for each step and how to commit and push. That gave the phases, a test list per feature and the commit rules: a red commit, a green commit, a refactor when needed, Conventional Commit messages, and a push after each phase.
 - **My stack choices.** I asked to use MongoDB with Mongoose and gave the Atlas connection through a git-ignored `.env`, never in a commit. Because bookings need transactions, the tests run against an in-memory MongoDB replica set.
 - **Building.** The assistant wrote the tests and code in small steps; I steered with short prompts ("continue", "can we start?") and checked each phase in the browser. The backend took 36 commits and the frontend 19, almost all in red/green pairs.
 - **Deploying.** When I hit an error I asked it to slow down and work "accordingly and carefully". It checked the README against the commit history, tested the serverless entry locally against Atlas, and only then deployed to my own Vercel account.
@@ -270,7 +270,7 @@ The commit history shows this rhythm from the health check through auth, events,
 
 **Reflection:** AI made the boilerplate, test scaffolding and repetitive UI work much faster. What still needed my attention was deciding what to build and checking the result: the business rules, concurrency, security limits, and clicking through the real app instead of trusting green tests alone. The audit showed why: the 198 tests that were already passing had still missed several of these bugs.
 
-The full chat history (my prompts word for word, with the assistant's replies) is in the [prompts/](prompts/) folder.
+My prompts are in the [prompts/](prompts/) folder: phase by phase in [development-prompts.md](prompts/development-prompts.md), and as I typed them, with their commits, in [prompt-log.md](prompts/prompt-log.md).
 
 ## Future improvements
 
