@@ -66,6 +66,16 @@ export const updateEventSchema = z
 
 export type UpdateEventBody = z.infer<typeof updateEventSchema>;
 
+export const addSeatsSchema = z.object({
+  seats: z
+    .number({ error: 'Seats must be a number' })
+    .int('Seats must be a whole number')
+    .min(1, 'Add at least 1 seat')
+    .max(MAX_SEATS, `You can add at most ${MAX_SEATS} seats at once`),
+});
+
+export type AddSeatsBody = z.infer<typeof addSeatsSchema>;
+
 const optionalSearchText = z.string().trim().max(120).optional();
 const optionalQueryPrice = z.coerce
   .number({ error: 'Price must be a number' })

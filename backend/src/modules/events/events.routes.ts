@@ -5,7 +5,12 @@ import { validateBody, validateQuery } from '../../middleware/validate';
 import * as bookingsController from '../bookings/bookings.controller';
 import { bookTicketsSchema } from '../bookings/bookings.schemas';
 import * as eventsController from './events.controller';
-import { createEventSchema, searchEventsSchema, updateEventSchema } from './events.schemas';
+import {
+  addSeatsSchema,
+  createEventSchema,
+  searchEventsSchema,
+  updateEventSchema,
+} from './events.schemas';
 
 export const eventsRouter = Router();
 
@@ -18,5 +23,11 @@ eventsRouter.get('/search', validateQuery(searchEventsSchema), eventsController.
 eventsRouter.post('/', requireAdmin, validateBody(createEventSchema), eventsController.create);
 eventsRouter.put('/:id', requireAdmin, validateBody(updateEventSchema), eventsController.update);
 eventsRouter.delete('/:id', requireAdmin, eventsController.remove);
+eventsRouter.post(
+  '/:id/add-seats',
+  requireAdmin,
+  validateBody(addSeatsSchema),
+  eventsController.addSeats,
+);
 
 eventsRouter.post('/:id/book', validateBody(bookTicketsSchema), bookingsController.book);

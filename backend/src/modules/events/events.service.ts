@@ -81,6 +81,18 @@ export async function updateEvent(id: string, input: UpdateEventBody): Promise<E
   return saveRejectingDuplicateCode(event);
 }
 
+/** Atomic $inc, so it's safe even while bookings are being made at the same time. */
+export async function addSeats(id: string, seats: number): Promise<EventDto> {
+  assertValidId(id, eventNotFoundError);
+  const event = await EventModel.findByIdAndUpdate(
+    id,
+    { $inc: { seatsAvailable: seats } },
+    { new: true },
+  );
+  if (!event) throw eventNotFoundError();
+  return toEventDto(event);
+}
+
 export async function deleteEvent(id: string): Promise<void> {
   const event = await findEventOrThrow(id);
   await event.deleteOne();
