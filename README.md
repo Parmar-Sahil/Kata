@@ -4,7 +4,7 @@
 
 A full-stack event ticket booking app built test-first (TDD) for the Incubyte Software Craftsperson kata. Users browse and search upcoming events, book tickets and cancel bookings. Admins create, edit and delete events and add seats.
 
-**Live demo:** _deployment in progress_
+**Live demo:** https://showtime-kata.vercel.app (API: https://showtime-kata-api.vercel.app/api/health)
 
 **Demo accounts** (demo-only passwords, created by the seed script):
 
@@ -197,6 +197,14 @@ Tests (no database setup needed, the backend tests start their own MongoDB):
 cd backend && npm test          # or npm run test:coverage
 cd frontend && npm test         # or npm run test:coverage
 ```
+
+## Deployment
+
+Both apps run on Vercel, with MongoDB Atlas as the database.
+
+- **API** (`backend/`): `vercel.json` compiles the TypeScript with `npm run build`, and `api/index.js` exposes the compiled Express app as one serverless function. Warm instances reuse a single MongoDB connection. Env vars: `MONGODB_URI`, `JWT_SECRET`, `JWT_EXPIRES_IN`, `CORS_ORIGIN` (the frontend URL), `NODE_ENV=production`.
+- **Frontend** (`frontend/`): a static Vite build. `VITE_API_URL` points at the API, and `vercel.json` rewrites every path to `index.html` so deep links like `/bookings` survive a refresh.
+- Serverless cold starts can make the first request after a quiet period take a second or two.
 
 ## Screenshots
 
