@@ -9,12 +9,22 @@ export const authApi = {
   me: () => apiRequest<{ user: User }>('/auth/me'),
 };
 
-function toQueryString(filters: EventSearchFilters): string {
+/**
+ * Date filters come from <input type="date"> (YYYY-MM-DD, the user's local day).
+ * "from" means the start of that day and "to" the end of it, sent as full ISO dates.
+ */
+function dayBoundary(day: string, edge: 'start' | 'end'): string {
+  const time = edge === 'start' ? 'T00:00:00' : 'T23:59:59.999';
+  return new Date(`${day}${time}`).toISOString();
+}
+
+export function toQueryString(filters: EventSearchFilters): string {
   const params = new URLSearchParams();
   for (const [key, value] of Object.entries(filters)) {
     if (value === undefined || value === '') continue;
-    // datetime-local values are local time; the API expects full ISO dates.
-    params.set(key, key === 'from' || key === 'to' ? new Date(value).toISOString() : value);
+    if (key === 'from') params.set(key, dayBoundary(value, 'start'));
+    else if (key === 'to') params.set(key, dayBoundary(value, 'end'));
+    else params.set(key, value.trim());
   }
   return params.toString();
 }
