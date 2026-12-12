@@ -1,12 +1,15 @@
 import { Search, X } from 'lucide-react';
-import { useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { CATEGORIES, type EventSearchFilters } from '../api/types';
 import { CATEGORY_STYLES } from '../utils/categories';
+import { DatePicker } from './DatePicker';
+import { Select, type SelectOption } from './Select';
 
 interface SearchFiltersProps {
   value: EventSearchFilters;
   onChange: (filters: EventSearchFilters) => void;
-  onSearch: () => void;
+  /** Called with the filters to search for (validated). */
+  onSearch: (filters: EventSearchFilters) => void;
   onClear: () => void;
 }
 
@@ -57,23 +60,51 @@ function FieldMessage({ id, message }: { id: string; message?: string }) {
   );
 }
 
+/** How long typing must pause before the search runs on its own. */
+export const SEARCH_DEBOUNCE_MS = 400;
+
+// Typed fields wait for a pause; pickers (category, dates) search straight away.
+const TYPED_FIELDS: Array<keyof EventSearchFilters> = ['name', 'venue', 'minPrice', 'maxPrice'];
+
+const CATEGORY_OPTIONS: SelectOption[] = [
+  { value: '', label: 'All categories' },
+  ...CATEGORIES.map((category) => {
+    const { label, icon: Icon } = CATEGORY_STYLES[category];
+    return { value: category, label, icon: <Icon size={15} aria-hidden="true" className="text-slate-400" /> };
+  }),
+];
+
 export function SearchFilters({ value, onChange, onSearch, onClear }: SearchFiltersProps) {
   const [errors, setErrors] = useState<FilterErrors>({});
+  const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const today = localToday();
+
+  useEffect(() => () => clearTimeout(timer.current), []);
+
+  /** Validates, shows any problems next to their fields, and searches only when the filters make sense. */
+  function runSearch(filters: EventSearchFilters) {
+    clearTimeout(timer.current);
+    const found = validateFilters(filters);
+    setErrors(found);
+    if (Object.keys(found).length === 0) onSearch(filters);
+  }
 
   const set = (key: keyof EventSearchFilters) => (next: string) => {
     const updated = { ...value, [key]: next };
     onChange(updated);
     // Once a message is showing, re-check as the user fixes it.
     if (Object.keys(errors).length > 0) setErrors(validateFilters(updated));
+    clearTimeout(timer.current);
+    if (TYPED_FIELDS.includes(key)) {
+      timer.current = setTimeout(() => runSearch(updated), SEARCH_DEBOUNCE_MS);
+    } else {
+      runSearch(updated);
+    }
   };
 
   function handleSubmit(event: FormEvent) {
     event.preventDefault();
-    const found = validateFilters(value);
-    setErrors(found);
-    if (Object.keys(found).length > 0) return;
-    onSearch();
+    runSearch(value);
   }
 
   const invalidClass = (field: RangeField) =>
@@ -106,6 +137,7 @@ export function SearchFilters({ value, onChange, onSearch, onClear }: SearchFilt
               type="button"
               className="btn-ghost"
               onClick={() => {
+                clearTimeout(timer.current);
                 setErrors({});
                 onClear();
               }}
@@ -133,32 +165,24 @@ export function SearchFilters({ value, onChange, onSearch, onClear }: SearchFilt
           <label htmlFor="filter-category" className="label text-xs">
             Category
           </label>
-          <select
+          <Select
             id="filter-category"
-            className="input"
             value={value.category ?? ''}
-            onChange={(e) => set('category')(e.target.value)}
-          >
-            <option value="">All categories</option>
-            {CATEGORIES.map((category) => (
-              <option key={category} value={category}>
-                {CATEGORY_STYLES[category].label}
-              </option>
-            ))}
-          </select>
+            options={CATEGORY_OPTIONS}
+            onChange={(next) => set('category')(next)}
+          />
         </div>
         <div>
           <label htmlFor="filter-from" className="label text-xs">
             From
           </label>
-          <input
+          <DatePicker
             id="filter-from"
-            type="date"
-            className={`input ${invalidClass('from')}`}
             min={today}
             value={value.from ?? ''}
-            onChange={(e) => set('from')(e.target.value)}
-            {...a11y('from')}
+            onChange={(next) => set('from')(next)}
+            invalid={Boolean(errors.from)}
+            describedBy={errors.from ? 'filter-from-error' : undefined}
           />
           <FieldMessage id="filter-from-error" message={errors.from} />
         </div>
@@ -166,14 +190,13 @@ export function SearchFilters({ value, onChange, onSearch, onClear }: SearchFilt
           <label htmlFor="filter-to" className="label text-xs">
             To
           </label>
-          <input
+          <DatePicker
             id="filter-to"
-            type="date"
-            className={`input ${invalidClass('to')}`}
             min={value.from && value.from > today ? value.from : today}
             value={value.to ?? ''}
-            onChange={(e) => set('to')(e.target.value)}
-            {...a11y('to')}
+            onChange={(next) => set('to')(next)}
+            invalid={Boolean(errors.to)}
+            describedBy={errors.to ? 'filter-to-error' : undefined}
           />
           <FieldMessage id="filter-to-error" message={errors.to} />
         </div>

@@ -1,6 +1,6 @@
-import { CalendarSearch, RotateCw, Sparkles } from 'lucide-react';
+import { CalendarSearch, Loader2, RotateCw, Sparkles } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { ApiError } from '../api/client';
 import { eventsApi } from '../api/endpoints';
 import type { Booking, Category, EventItem, EventSearchFilters } from '../api/types';
@@ -26,23 +26,35 @@ export default function DashboardPage() {
   const [searchedWithFilters, setSearchedWithFilters] = useState(false);
   const [eventToBook, setEventToBook] = useState<EventItem | null>(null);
 
+  const [refreshing, setRefreshing] = useState(false);
+  // Each request gets a number; only the newest one may update the page, so a slow
+  // older search can never replace the results of a newer one.
+  const latestRequest = useRef(0);
+
   const load = useCallback(async (activeFilters: EventSearchFilters) => {
-    setLoadState('loading');
+    const request = ++latestRequest.current;
+    // Keep the current cards on screen while searching again; skeletons only on first load or after an error.
+    setLoadState((state) => (state === 'ready' ? 'ready' : 'loading'));
+    setRefreshing(true);
     const filtered = hasActiveFilters(activeFilters);
     try {
       const { events: found } = filtered
         ? await eventsApi.search(activeFilters)
         : await eventsApi.listUpcoming();
+      if (request !== latestRequest.current) return;
       setEvents(found);
       setSearchedWithFilters(filtered);
       setLoadState('ready');
     } catch (error) {
+      if (request !== latestRequest.current) return;
       setLoadError(
         error instanceof ApiError && error.status === 400
           ? error.message
           : 'Could not load events. Please try again.',
       );
       setLoadState('error');
+    } finally {
+      if (request === latestRequest.current) setRefreshing(false);
     }
   }, []);
 
@@ -78,7 +90,7 @@ export default function DashboardPage() {
 
       <div className="space-y-4">
         <CategoryChips active={filters.category ?? ''} onPick={pickCategory} />
-        <SearchFilters value={filters} onChange={setFilters} onSearch={() => void load(filters)} onClear={clearFilters} />
+        <SearchFilters value={filters} onChange={setFilters} onSearch={(searchFilters) => void load(searchFilters)} onClear={clearFilters} />
       </div>
 
       <section aria-live="polite">
@@ -99,11 +111,17 @@ export default function DashboardPage() {
               <h2 className="text-lg font-bold text-slate-900">
                 {searchedWithFilters ? 'Search results' : 'Upcoming events'}
               </h2>
-              <p className="text-sm text-slate-500">
-                {events.length} event{events.length === 1 ? '' : 's'} found
+              <p className="flex items-center gap-2 text-sm text-slate-500">
+                {refreshing && (
+                  <span className="inline-flex items-center gap-1.5 text-brand-600">
+                    <Loader2 size={14} className="animate-spin" aria-hidden="true" /> Searching…
+                  </span>
+                )}
+                {!refreshing && `${events.length} event${events.length === 1 ? '' : 's'} found`}
               </p>
             </div>
 
+            <div className={`transition-opacity duration-200 ${refreshing ? 'opacity-60' : 'opacity-100'}`} aria-busy={refreshing}>
             {events.length === 0 ? (
               <EmptyState icon={<CalendarSearch />} title="No events match your search">
                 Try a different name, widen the dates or clear the filters.
@@ -120,6 +138,7 @@ export default function DashboardPage() {
                 ))}
               </motion.div>
             )}
+            </div>
           </>
         )}
       </section>

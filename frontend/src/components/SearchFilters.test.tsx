@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
@@ -68,11 +68,19 @@ const localDay = (offsetDays: number) => {
 };
 
 describe('SearchFilters past dates', () => {
-  it('does not offer days before today in the date pickers', () => {
+  it('does not offer days before today in the date pickers', async () => {
     renderFilters({});
+    const today = new Date();
+    const months = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+    const todayLabel = `${today.getDate()} ${months[today.getMonth()]} ${today.getFullYear()}`;
 
-    expect(screen.getByLabelText(/^from$/i)).toHaveAttribute('min', localDay(0));
-    expect(screen.getByLabelText(/^to$/i)).toHaveAttribute('min', localDay(0));
+    for (const name of [/^from/i, /^to/i]) {
+      await userEvent.click(screen.getByRole('button', { name }));
+      const calendar = screen.getByRole('dialog', { name: /choose a date/i });
+      expect(within(calendar).getByRole('button', { name: /previous month/i })).toBeDisabled();
+      expect(within(calendar).getByRole('button', { name: todayLabel })).toBeEnabled();
+      await userEvent.keyboard('{Escape}');
+    }
   });
 
   it('explains that past dates have no events instead of searching', async () => {
