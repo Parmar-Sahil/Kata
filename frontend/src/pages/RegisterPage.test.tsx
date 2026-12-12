@@ -48,3 +48,33 @@ describe('RegisterPage', () => {
     expect(screen.getByLabelText(/email/i)).toHaveAttribute('aria-invalid', 'true');
   });
 });
+
+describe('RegisterPage limits', () => {
+  it('rejects passwords longer than 72 characters with a clear message', async () => {
+    const auth = fakeAuth({ user: null });
+    renderWithProviders(<RegisterPage />, { route: '/register', auth });
+
+    await userEvent.type(screen.getByLabelText(/full name/i), 'Asha');
+    await userEvent.type(screen.getByLabelText(/email/i), 'asha@example.com');
+    await userEvent.click(screen.getByLabelText(/password/i));
+    await userEvent.paste('a'.repeat(73));
+    await userEvent.click(screen.getByRole('button', { name: /create account/i }));
+
+    expect(screen.getByText('Password must be at most 72 characters')).toBeInTheDocument();
+    expect(auth.register).not.toHaveBeenCalled();
+  });
+
+  it('rejects names longer than 100 characters', async () => {
+    const auth = fakeAuth({ user: null });
+    renderWithProviders(<RegisterPage />, { route: '/register', auth });
+
+    await userEvent.click(screen.getByLabelText(/full name/i));
+    await userEvent.paste('N'.repeat(101));
+    await userEvent.type(screen.getByLabelText(/email/i), 'asha@example.com');
+    await userEvent.type(screen.getByLabelText(/password/i), 'secret123');
+    await userEvent.click(screen.getByRole('button', { name: /create account/i }));
+
+    expect(screen.getByText('Name must be at most 100 characters')).toBeInTheDocument();
+    expect(auth.register).not.toHaveBeenCalled();
+  });
+});

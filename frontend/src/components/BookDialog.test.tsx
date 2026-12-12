@@ -86,3 +86,47 @@ describe('BookDialog', () => {
     expect(onClose).toHaveBeenCalled();
   });
 });
+
+describe('BookDialog ticket input', () => {
+  it('lets the user clear the box and type a new number', async () => {
+    renderDialog(40);
+    const input = screen.getByLabelText(/number of tickets/i);
+
+    await userEvent.clear(input);
+    await userEvent.type(input, '5');
+
+    expect(input).toHaveValue(5);
+    expect(screen.getByTestId('total')).toHaveTextContent('₹2,500');
+  });
+
+  it('caps a booking at 10 tickets even when more seats are left', async () => {
+    renderDialog(40);
+    const input = screen.getByLabelText(/number of tickets/i);
+
+    expect(screen.getByText(/max 10 per booking/i)).toBeInTheDocument();
+    await userEvent.clear(input);
+    await userEvent.type(input, '25');
+    await userEvent.tab();
+
+    expect(input).toHaveValue(10);
+    expect(screen.getByRole('button', { name: /add a ticket/i })).toBeDisabled();
+  });
+
+  it('goes back to 1 if the box is left empty', async () => {
+    renderDialog(40);
+    const input = screen.getByLabelText(/number of tickets/i);
+
+    await userEvent.clear(input);
+    await userEvent.tab();
+
+    expect(input).toHaveValue(1);
+  });
+
+  it('does not let the user confirm while the box is empty', async () => {
+    renderDialog(40);
+
+    await userEvent.clear(screen.getByLabelText(/number of tickets/i));
+
+    expect(screen.getByRole('button', { name: /confirm booking/i })).toBeDisabled();
+  });
+});

@@ -1,0 +1,61 @@
+import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { useState } from 'react';
+import { describe, expect, it, vi } from 'vitest';
+import type { EventSearchFilters } from '../api/types';
+import { SearchFilters } from './SearchFilters';
+
+function renderFilters(initial: EventSearchFilters) {
+  const onSearch = vi.fn();
+  function Harness() {
+    const [value, setValue] = useState(initial);
+    return <SearchFilters value={value} onChange={setValue} onSearch={onSearch} onClear={vi.fn()} />;
+  }
+  render(<Harness />);
+  return { onSearch };
+}
+
+const search = () => userEvent.click(screen.getByRole('button', { name: 'Search' }));
+
+describe('SearchFilters validation', () => {
+  it('flags a max price below the min price next to the field and does not search', async () => {
+    const { onSearch } = renderFilters({ minPrice: '500', maxPrice: '100' });
+
+    await search();
+
+    expect(screen.getByText('Max price must be at least the min price')).toBeInTheDocument();
+    expect(screen.getByLabelText(/max price/i)).toHaveAttribute('aria-invalid', 'true');
+    expect(onSearch).not.toHaveBeenCalled();
+  });
+
+  it('flags a negative price', async () => {
+    const { onSearch } = renderFilters({ minPrice: '-5' });
+
+    await search();
+
+    expect(screen.getByText("Price can't be negative")).toBeInTheDocument();
+    expect(onSearch).not.toHaveBeenCalled();
+  });
+
+  it('flags an end date before the start date', async () => {
+    const { onSearch } = renderFilters({ from: '2030-05-10', to: '2030-05-01' });
+
+    await search();
+
+    expect(screen.getByText('"To" must be on or after "From"')).toBeInTheDocument();
+    expect(screen.getByLabelText(/^to$/i)).toHaveAttribute('aria-invalid', 'true');
+    expect(onSearch).not.toHaveBeenCalled();
+  });
+
+  it('clears the message once the range is fixed and then searches', async () => {
+    const { onSearch } = renderFilters({ minPrice: '500', maxPrice: '100' });
+    await search();
+
+    await userEvent.clear(screen.getByLabelText(/max price/i));
+    await userEvent.type(screen.getByLabelText(/max price/i), '900');
+    await search();
+
+    expect(screen.queryByText('Max price must be at least the min price')).not.toBeInTheDocument();
+    expect(onSearch).toHaveBeenCalledTimes(1);
+  });
+});
