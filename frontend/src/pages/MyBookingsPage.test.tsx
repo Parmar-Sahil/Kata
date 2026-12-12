@@ -121,3 +121,31 @@ describe('MyBookingsPage', () => {
     await showsOnly('Hamlet');
   });
 });
+describe('MyBookingsPage tabs keyboard support', () => {
+  it('moves between tabs with the arrow keys and keeps only the selected tab in the Tab order', async () => {
+    renderWithProviders(<MyBookingsPage />);
+    const tabs = await screen.findByRole('tablist', { name: /filter bookings/i });
+    const all = within(tabs).getByRole('tab', { name: /all/i });
+    const upcomingTab = within(tabs).getByRole('tab', { name: /upcoming/i });
+    const cancelledTab = within(tabs).getByRole('tab', { name: /cancelled/i });
+
+    expect(all).toHaveAttribute('tabindex', '0');
+    expect(upcomingTab).toHaveAttribute('tabindex', '-1');
+
+    all.focus();
+    await userEvent.keyboard('{ArrowRight}');
+    expect(upcomingTab).toHaveFocus();
+    expect(upcomingTab).toHaveAttribute('aria-selected', 'true');
+
+    await userEvent.keyboard('{ArrowLeft}{ArrowLeft}');
+    expect(cancelledTab).toHaveFocus();
+    expect(cancelledTab).toHaveAttribute('aria-selected', 'true');
+  });
+
+  it('labels the list as the panel of the selected tab', async () => {
+    renderWithProviders(<MyBookingsPage />);
+    await screen.findByRole('tablist', { name: /filter bookings/i });
+
+    expect(screen.getByRole('tabpanel', { name: /all/i })).toBeInTheDocument();
+  });
+});
