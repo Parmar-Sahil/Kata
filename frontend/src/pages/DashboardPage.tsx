@@ -1,14 +1,18 @@
-import { CalendarSearch, RotateCw } from 'lucide-react';
+import { CalendarSearch, RotateCw, Sparkles } from 'lucide-react';
+import { AnimatePresence, motion } from 'motion/react';
 import { useCallback, useEffect, useState } from 'react';
 import { ApiError } from '../api/client';
 import { eventsApi } from '../api/endpoints';
-import type { Booking, EventItem, EventSearchFilters } from '../api/types';
+import type { Booking, Category, EventItem, EventSearchFilters } from '../api/types';
 import { BookDialog } from '../components/BookDialog';
+import { CategoryChips } from '../components/CategoryChips';
 import { EventCard } from '../components/EventCard';
+import { EventGridSkeleton } from '../components/EventCardSkeleton';
 import { hasActiveFilters, SearchFilters } from '../components/SearchFilters';
-import { EmptyState, ErrorAlert, LoadingState } from '../components/ui';
+import { EmptyState, ErrorAlert } from '../components/ui';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
+import { fadeUp, stagger } from '../utils/motion';
 
 type LoadState = 'loading' | 'ready' | 'error';
 
@@ -57,6 +61,12 @@ export default function DashboardPage() {
     showToast(`Booked ${booking.tickets} ticket${booking.tickets === 1 ? '' : 's'} for ${booked.name}`);
   }
 
+  function pickCategory(category: Category | '') {
+    const next = { ...filters, category };
+    setFilters(next);
+    void load(next);
+  }
+
   function clearFilters() {
     setFilters({});
     void load({});
@@ -64,18 +74,15 @@ export default function DashboardPage() {
 
   return (
     <div className="space-y-8">
-      <section>
-        <p className="text-sm font-semibold text-brand-600">Hi {user?.name.split(' ')[0] ?? 'there'} 👋</p>
-        <h1 className="mt-1 text-3xl font-extrabold tracking-tight text-slate-900 sm:text-4xl">
-          Find your next event
-        </h1>
-        <p className="mt-2 text-slate-500">Concerts, conferences, sports and theatre, all in one place.</p>
-      </section>
+      <Hero firstName={user?.name.split(' ')[0] ?? 'there'} />
 
-      <SearchFilters value={filters} onChange={setFilters} onSearch={() => void load(filters)} onClear={clearFilters} />
+      <div className="space-y-4">
+        <CategoryChips active={filters.category ?? ''} onPick={pickCategory} />
+        <SearchFilters value={filters} onChange={setFilters} onSearch={() => void load(filters)} onClear={clearFilters} />
+      </div>
 
       <section aria-live="polite">
-        {loadState === 'loading' && <LoadingState label="Loading events…" />}
+        {loadState === 'loading' && <EventGridSkeleton />}
 
         {loadState === 'error' && (
           <div className="space-y-3">
@@ -102,19 +109,66 @@ export default function DashboardPage() {
                 Try a different name, widen the dates or clear the filters.
               </EmptyState>
             ) : (
-              <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
+              <motion.div
+                className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3"
+                variants={stagger(0.06)}
+                initial="hidden"
+                animate="show"
+              >
                 {events.map((event) => (
                   <EventCard key={event.id} event={event} onBook={setEventToBook} />
                 ))}
-              </div>
+              </motion.div>
             )}
           </>
         )}
       </section>
 
-      {eventToBook && (
-        <BookDialog event={eventToBook} onBooked={handleBooked} onClose={() => setEventToBook(null)} />
-      )}
+      <AnimatePresence>
+        {eventToBook && (
+          <BookDialog
+            key={eventToBook.id}
+            event={eventToBook}
+            onBooked={handleBooked}
+            onClose={() => setEventToBook(null)}
+          />
+        )}
+      </AnimatePresence>
     </div>
+  );
+}
+
+function Hero({ firstName }: { firstName: string }) {
+  return (
+    <motion.section
+      variants={stagger(0.08)}
+      initial="hidden"
+      animate="show"
+      className="relative isolate overflow-hidden rounded-3xl bg-gradient-to-br from-brand-900 via-brand-700 to-fuchsia-700 px-6 py-10 text-white shadow-xl shadow-brand-900/20 sm:px-10 sm:py-12"
+    >
+      {/* Slow-drifting light orbs; MotionConfig turns them off for reduced-motion users. */}
+      <motion.div
+        aria-hidden
+        className="absolute -top-24 -right-16 -z-10 h-72 w-72 rounded-full bg-fuchsia-400/30 blur-3xl"
+        animate={{ x: [0, -30, 0], y: [0, 20, 0] }}
+        transition={{ duration: 12, repeat: Infinity, ease: 'easeInOut' }}
+      />
+      <motion.div
+        aria-hidden
+        className="absolute -bottom-28 -left-10 -z-10 h-72 w-72 rounded-full bg-orange-400/25 blur-3xl"
+        animate={{ x: [0, 40, 0], y: [0, -16, 0] }}
+        transition={{ duration: 14, repeat: Infinity, ease: 'easeInOut' }}
+      />
+
+      <motion.p variants={fadeUp} className="inline-flex items-center gap-2 rounded-full bg-white/15 px-3 py-1 text-sm font-semibold backdrop-blur">
+        <Sparkles size={14} aria-hidden /> Hi {firstName}
+      </motion.p>
+      <motion.h1 variants={fadeUp} className="mt-4 max-w-2xl text-4xl font-extrabold tracking-tight text-balance sm:text-5xl">
+        Find your next event
+      </motion.h1>
+      <motion.p variants={fadeUp} className="mt-3 max-w-xl text-base text-white/80 sm:text-lg">
+        Concerts, conferences, sports and theatre, all in one place.
+      </motion.p>
+    </motion.section>
   );
 }
