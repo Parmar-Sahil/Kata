@@ -14,5 +14,9 @@ export function createApp(): Express {
   app.use(cors({ origin: env.CORS_ORIGIN.split(',').map((origin) => origin.trim()) }));
   app.use(express.json({ limit: '10kb' }));
 
+  app.get('/api/health', (_req, res) => {
+    res.json({ status: 'ok' });
+  });
+
   return app;
 }
